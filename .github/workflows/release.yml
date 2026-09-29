@@ -78,6 +78,23 @@ jobs:
 
       - run: npm ci
 
+      - name: Patch tauri.conf.json with a Windows-safe MSI version
+        if: matrix.platform == 'windows'
+        # WiX's ProductVersion requires any pre-release identifier to be
+        # numeric-only; our CalVer -alpha.N/-beta.N/-rc.N suffixes aren't.
+        # This patches the *checkout's* tauri.conf.json only (never
+        # committed) -- package.json/Cargo.toml/the committed
+        # tauri.conf.json, and every other platform, keep the real CalVer
+        # version untouched. See scripts/windows_msi_version.sh.
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          safe="$(./scripts/windows_msi_version.sh "$version")"
+          tmp="$(mktemp)"
+          jq --arg v "$safe" '.version = $v' src-tauri/tauri.conf.json >"$tmp"
+          mv "$tmp" src-tauri/tauri.conf.json
+          echo "Patched src-tauri/tauri.conf.json version: $version -> $safe (Windows MSI build only)"
+
       - name: Build and publish
         uses: tauri-apps/tauri-action@v0
         env:

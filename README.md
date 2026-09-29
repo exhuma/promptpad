@@ -63,4 +63,12 @@ actionable error naming the offending file — see
 whether the release is marked a GitHub "prerelease" (any `-alpha.`/
 `-beta.`/`-rc.` suffix = unstable) or the new "Latest release" (no
 suffix = stable). Run `scripts/test_release_scripts.sh` after touching
-either script.
+any of these scripts.
+
+**Windows quirk:** WiX (the MSI bundler) requires any pre-release
+identifier in the version to be a bare number, which CalVer suffixes
+like `-alpha.1` aren't. The workflow's Windows leg patches its own
+ephemeral checkout's `tauri.conf.json` to a numeric-only equivalent
+(`-alpha.1` → `-1001`, `-beta.N` → `-200N`, `-rc.N` → `-300N`) via
+`scripts/windows_msi_version.sh`, purely for that platform's build —
+the committed version and the release tag itself are unaffected.
