@@ -1,0 +1,18 @@
+version: '3'
+
+tasks:
+  version:current:
+    desc: "Print the app's current version (from package.json)."
+    cmds:
+      - jq -r .version package.json
+
+  version:bump:
+    desc: >-
+      Bump package.json, src-tauri/Cargo.toml, and src-tauri/tauri.conf.json
+      to VERSION in sync. Feeds the CalVer release process in
+      .github/workflows/release.yml -- see README.md's "Releasing" section.
+      Usage: task version:bump VERSION=2026.9.30-alpha.1
+    requires:
+      vars: [VERSION]
+    cmds:
+      - ./scripts/bump_version.sh "{{.VERSION}}"

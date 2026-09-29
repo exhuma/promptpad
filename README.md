@@ -42,15 +42,19 @@ vYYYY.M.D-beta.N            # unstable
 vYYYY.M.D-rc.N              # unstable
 ```
 
-To cut a release: bump the `version` field in `package.json`,
-`src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` to match
-(`crates/promptpad-core/Cargo.toml` is intentionally excluded — it's an
-internal-only crate with no user-facing version), commit, then:
+To cut a release, bump the version in one step with `Taskfile.yml`
+(`crates/promptpad-core/Cargo.toml` is intentionally left alone — it's
+an internal-only crate with no user-facing version):
 
 ```sh
-git tag v2026.9.29
-git push origin v2026.9.29
+task version:bump VERSION=2026.9.29-alpha.1   # or VERSION=2026.9.29 for stable
+git diff                                       # review, then commit
+git tag v2026.9.29-alpha.1
+git push origin v2026.9.29-alpha.1
 ```
+
+`task version:current` prints the current version if you need it before
+deciding the next one.
 
 A version mismatch across those three manifests fails the workflow
 immediately (before the multi-platform build even starts) with an
