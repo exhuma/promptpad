@@ -11,10 +11,12 @@ this repo's layout.
 
 ## Status
 
-First vertical slice in progress: buckets, prompts, inline edit with
+First vertical slice implemented: buckets, prompts, inline edit with
 autosave, drag-and-drop reorder, copy-to-clipboard, and global-hotkey
 quick-capture — all backed by plain files on disk, fully offline, no
-server component of any kind.
+server component of any kind. Compiles and passes its tests (see
+`SETUP.md`'s "Verification status"); not yet run against a real display
+or walked through end-to-end by hand.
 
 ## Development
 

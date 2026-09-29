@@ -99,16 +99,17 @@ for bucket delete), per the "every dependency needs justification" rule
 - `SETUP.md` — first-time Linux dev environment setup (system packages,
   Rust, scaffold).
 
-## Known sandbox limitation (as of the first implementation pass)
+## Verification status (as of the first implementation pass)
 
-This slice's code was written in a sandbox with no Rust toolchain, no
-`sudo` (so the Tauri Linux system packages — webkit2gtk-dev etc. — could
-not be installed), and almost no free disk space. `promptpad-core`'s data
-model, storage engine, and position math were hand-reviewed carefully but
-**never compiled or test-run** (`cargo test -p promptpad-core` has not
-been executed anywhere). The Tauri/Vue integration (`src-tauri/`, the
-two-window setup, the hotkey/tray plugin wiring) is similarly untested
-end-to-end. Run the full verification pass from spec v2 / the task's
-implementation plan on an actual development machine via `SETUP.md`
-before trusting this code — treat the first `cargo test` and `npm run
-tauri dev` as the real first compile, not a formality.
+This slice's code was originally written in a sandbox with no Rust
+toolchain, no `sudo`, and almost no free disk space, so it went in
+uncompiled. That sandbox was later given a toolchain, the packages listed
+in `SETUP.md`, and enough disk — at which point `cargo test -p
+promptpad-core` (19 tests), `cargo clippy` (both crates, zero warnings),
+a full `cargo build -p promptpad` (compiles **and links**), and the
+frontend build (`vue-tsc --noEmit` + `vite build`, both window entries)
+all ran clean. Three real bugs were caught and fixed this way that manual
+review had missed — see the `fix:` commit. See `SETUP.md`'s
+"Verification status" section for the up-to-date detail, including what's
+still unverified (actually launching the app — that sandbox has no
+display server at all).
