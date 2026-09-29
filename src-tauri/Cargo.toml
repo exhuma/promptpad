@@ -1,6 +1,6 @@
 [package]
 name = "promptpad"
-version = "0.1.0"
+version = "2026.9.29-alpha.1"
 description = "Local-first prompt scratchpad for agentic coding sessions"
 authors = ["Michel Albert"]
 edition = "2021"
