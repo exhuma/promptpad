@@ -67,7 +67,48 @@ No `.quartermaster.toml` pin exists yet in this repo.
 
 ## UI framework route
 
-Not yet decided — Tauri is frontend-framework-agnostic. If/when `module-
-vue-ui-toolbelt`'s Vuetify-vs-Reka-UI question becomes relevant (i.e. if
-Vue is chosen for the webview UI), follow its "ask, don't infer" rule and
-record the decision here once made.
+Decided: Reka UI + hand-written CSS (`module-vue-ui-toolbelt` route 2),
+not Vuetify — Vuetify's Material look reads as enterprise PM/dashboard
+software (Jira/Linear/Notion-adjacent), which the spec explicitly says
+to avoid; Reka UI's unstyled ARIA-compliant primitives keep the UI a
+plain, unbranded "better Notepad" while still getting correct
+keyboard/focus/ARIA behaviour for free. Design tokens live in
+`src/tokens.css`; component styles are hand-written `<style scoped>` CSS
+per component, no CSS utility framework.
+
+Note: the `reka-ui` package itself is **not** an installed dependency yet
+— this first slice's UI (bucket list, prompt cards, plain textareas) is
+all semantic HTML with no need for a headless primitive. Add `reka-ui`
+only once a component genuinely needs one (e.g. a future confirm dialog
+for bucket delete), per the "every dependency needs justification" rule
+— don't install it speculatively.
+
+## Repo layout
+
+- `crates/promptpad-core/` — plain Rust domain logic (data model, on-disk
+  storage engine, fractional-index ordering math). Zero Tauri imports on
+  purpose, so it's independently unit-testable (`cargo test -p
+  promptpad-core`) without the GTK/webkit toolchain `src-tauri` needs.
+- `src-tauri/` — the Tauri app: thin `#[tauri::command]` handlers in
+  `src/commands/` that call into `promptpad-core`, plus `tray.rs`,
+  `hotkey.rs`, and `capture_window.rs` for the global-hotkey quick-capture
+  flow.
+- `src/` — the Vue 3 + TypeScript frontend, two entry points: the main
+  window (`App.vue`) and the always-on-top capture window
+  (`CaptureApp.vue`, opened by the global hotkey).
+- `SETUP.md` — first-time Linux dev environment setup (system packages,
+  Rust, scaffold).
+
+## Known sandbox limitation (as of the first implementation pass)
+
+This slice's code was written in a sandbox with no Rust toolchain, no
+`sudo` (so the Tauri Linux system packages — webkit2gtk-dev etc. — could
+not be installed), and almost no free disk space. `promptpad-core`'s data
+model, storage engine, and position math were hand-reviewed carefully but
+**never compiled or test-run** (`cargo test -p promptpad-core` has not
+been executed anywhere). The Tauri/Vue integration (`src-tauri/`, the
+two-window setup, the hotkey/tray plugin wiring) is similarly untested
+end-to-end. Run the full verification pass from spec v2 / the task's
+implementation plan on an actual development machine via `SETUP.md`
+before trusting this code — treat the first `cargo test` and `npm run
+tauri dev` as the real first compile, not a formality.
