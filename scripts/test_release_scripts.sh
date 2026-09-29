@@ -49,10 +49,21 @@ assert_eq "no suffix -> prerelease=false" "prerelease=false" "$(grep ^prerelease
 # --- windows_msi_version.sh ---
 msi_version="$script_dir/windows_msi_version.sh"
 
-assert_eq "alpha.1 -> numeric-only pre-release" "2026.9.29-1001" "$("$msi_version" "2026.9.29-alpha.1")"
-assert_eq "beta.12 -> numeric-only pre-release" "2026.9.29-2012" "$("$msi_version" "2026.9.29-beta.12")"
-assert_eq "rc.3 -> numeric-only pre-release" "2026.9.29-3003" "$("$msi_version" "2026.9.29-rc.3")"
-assert_eq "stable tag passes through unchanged" "2026.9.29" "$("$msi_version" "2026.9.29")"
+assert_eq "alpha.1 -> MSI-legal triple" "26.9.29101" "$("$msi_version" "2026.9.29-alpha.1")"
+assert_eq "beta.12 -> MSI-legal triple" "26.9.29212" "$("$msi_version" "2026.9.29-beta.12")"
+assert_eq "rc.3 -> MSI-legal triple" "26.9.29303" "$("$msi_version" "2026.9.29-rc.3")"
+assert_eq "stable tag -> MSI-legal triple" "26.9.29000" "$("$msi_version" "2026.9.29")"
+assert_eq "year wraps into major via mod 100" "26.12.31305" "$("$msi_version" "2026.12.31-rc.5")"
+
+for v in "2026.9.29-alpha.1" "2026.9.29-alpha.2" "2026.9.29-beta.12" "2026.9.29-rc.3" "2026.9.29" "2026.12.31-rc.99"; do
+  out="$("$msi_version" "$v")"
+  IFS='.' read -r maj min bui <<<"$out"
+  if [ "$maj" -le 255 ] && [ "$min" -le 255 ] && [ "$bui" -le 65535 ]; then
+    assert_eq "$v stays within MSI limits" "within-limits" "within-limits"
+  else
+    assert_eq "$v stays within MSI limits" "within-limits" "OUT OF RANGE: $out"
+  fi
+done
 
 set +e
 "$msi_version" "2026.9.29-nightly.1" >/dev/null 2>&1

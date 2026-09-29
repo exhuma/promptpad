@@ -65,10 +65,13 @@ whether the release is marked a GitHub "prerelease" (any `-alpha.`/
 suffix = stable). Run `scripts/test_release_scripts.sh` after touching
 any of these scripts.
 
-**Windows quirk:** WiX (the MSI bundler) requires any pre-release
-identifier in the version to be a bare number, which CalVer suffixes
-like `-alpha.1` aren't. The workflow's Windows leg patches its own
-ephemeral checkout's `tauri.conf.json` to a numeric-only equivalent
-(`-alpha.1` → `-1001`, `-beta.N` → `-200N`, `-rc.N` → `-300N`) via
+**Windows quirk:** WiX (the MSI bundler)'s legacy `ProductVersion` is
+strictly `Major.Minor.Build` (Major ≤ 255, Minor ≤ 255, Build ≤ 65535),
+which a 4-digit CalVer year as "major" violates outright — no amount of
+pre-release-only massaging fixes it. The workflow's Windows leg patches
+its own ephemeral checkout's `tauri.conf.json` to an MSI-legal numeric
+triple (`major = year % 100`, `minor = month`,
+`build = day*1000 + channel*100 + (N mod 100)`, e.g.
+`2026.9.29-alpha.2` → `26.9.29102`) via
 `scripts/windows_msi_version.sh`, purely for that platform's build —
 the committed version and the release tag itself are unaffected.

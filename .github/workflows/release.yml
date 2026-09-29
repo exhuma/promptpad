@@ -80,11 +80,13 @@ jobs:
 
       - name: Patch tauri.conf.json with a Windows-safe MSI version
         if: matrix.platform == 'windows'
-        # WiX's ProductVersion requires any pre-release identifier to be
-        # numeric-only; our CalVer -alpha.N/-beta.N/-rc.N suffixes aren't.
-        # This patches the *checkout's* tauri.conf.json only (never
-        # committed) -- package.json/Cargo.toml/the committed
-        # tauri.conf.json, and every other platform, keep the real CalVer
+        # WiX's legacy MSI ProductVersion is strictly Major.Minor.Build
+        # (Major <= 255, Minor <= 255, Build <= 65535) with no real
+        # pre-release support -- our CalVer major component is a 4-digit
+        # year, which alone violates the Major cap. This patches the
+        # *checkout's* tauri.conf.json only (never committed) --
+        # package.json/Cargo.toml/the committed tauri.conf.json, the
+        # release tag, and every other platform keep the real CalVer
         # version untouched. See scripts/windows_msi_version.sh.
         shell: bash
         run: |
