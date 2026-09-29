@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "capture-window",
+  "description": "Deliberately narrow: only quick-capture and reading the last-active bucket. No full CRUD, no clipboard access.",
+  "windows": ["capture"],
+  "permissions": [
+    "core:default",
+    "capture_quick_prompt",
+    "get_last_active_bucket"
+  ]
+}

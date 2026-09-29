@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-window",
+  "description": "Full bucket/prompt CRUD plus clipboard write, for the main window only.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "clipboard-manager:allow-write-text",
+    "create_bucket",
+    "list_buckets",
+    "create_prompt",
+    "list_prompts",
+    "edit_prompt",
+    "move_prompt",
+    "copy_prompt",
+    "get_last_active_bucket",
+    "set_last_active_bucket"
+  ]
+}
