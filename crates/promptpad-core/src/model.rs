@@ -93,15 +93,14 @@ pub enum PromptEvent {
         bucket_id: String,
         at: DateTime<Utc>,
     },
-    // Modeled now for forward-compatibility with the full spec's event
-    // list; not constructed anywhere this slice, since archive/restore and
-    // bucket-rename UI are out of scope until a later pass.
-    #[allow(dead_code)]
     PromptArchived {
         id: String,
         prompt_id: String,
         at: DateTime<Utc>,
     },
+    // Modeled now for forward-compatibility with the full spec's event
+    // list; not constructed anywhere this slice -- un-archiving and
+    // bucket-rename UI are out of scope until a later pass.
     #[allow(dead_code)]
     PromptRestored {
         id: String,

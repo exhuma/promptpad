@@ -53,6 +53,7 @@ pub fn run() {
             commands::prompt_commands::edit_prompt,
             commands::prompt_commands::move_prompt,
             commands::prompt_commands::copy_prompt,
+            commands::prompt_commands::archive_prompt,
             commands::workspace_commands::get_last_active_bucket,
             commands::workspace_commands::set_last_active_bucket,
             commands::workspace_commands::capture_quick_prompt,

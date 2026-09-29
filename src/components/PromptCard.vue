@@ -14,6 +14,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** Debounced autosave: the prompt's text changed. */
   edit: [text: string];
+  /** User confirmed they want this prompt archived (removed from view). */
+  archive: [];
   dragstart: [event: DragEvent];
   dragover: [event: DragEvent];
   dragleave: [];
@@ -48,6 +50,18 @@ function onBlur() {
  * spec v2 section 6's fallback. Never stored; recomputed at render time. */
 const placeholderTitle = computed(() => text.value.split("\n")[0]?.trim() || "Untitled");
 const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
+
+// A native confirm(), not a custom dialog: this is the one destructive
+// action in an otherwise modal-free UI, and module-ux-principles calls
+// for confirming destructive acts. Archiving is reversible in principle
+// (the data isn't destroyed -- see AGENTS.md), but there's no undo
+// exposed in this slice's UI yet, so a lightweight guard against a
+// misclick is worth the one line.
+function onDeleteClick() {
+  if (window.confirm(`Delete "${placeholderTitle.value}"?`)) {
+    emit("archive");
+  }
+}
 </script>
 
 <template>
@@ -66,9 +80,19 @@ const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
   >
     <header class="prompt-card__header">
       <span class="prompt-card__title">{{ placeholderTitle }}</span>
-      <button class="prompt-card__copy" @click="copyPrompt(prompt)">
-        {{ isCopied ? "Copied ✓" : "Copy" }}
-      </button>
+      <div class="prompt-card__actions">
+        <button class="prompt-card__copy" @click="copyPrompt(prompt)">
+          {{ isCopied ? "Copied ✓" : "Copy" }}
+        </button>
+        <button
+          class="prompt-card__delete"
+          aria-label="Delete prompt"
+          title="Delete prompt"
+          @click="onDeleteClick"
+        >
+          Delete
+        </button>
+      </div>
     </header>
     <textarea
       v-model="text"
@@ -113,7 +137,14 @@ const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
   white-space: nowrap;
 }
 
-.prompt-card__copy {
+.prompt-card__actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.prompt-card__copy,
+.prompt-card__delete {
   flex-shrink: 0;
   padding: var(--space-1) var(--space-2);
   background: transparent;
@@ -121,11 +152,19 @@ const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--text-sm);
-  transition: background var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .prompt-card__copy:hover {
   background: var(--color-surface-hover);
+}
+
+.prompt-card__delete:hover {
+  background: var(--color-danger);
+  color: var(--color-accent-contrast);
+  border-color: var(--color-danger);
 }
 
 .prompt-card__text {

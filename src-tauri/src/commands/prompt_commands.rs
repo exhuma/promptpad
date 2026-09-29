@@ -96,3 +96,22 @@ pub fn copy_prompt(state: State<AppState>, bucket_id: String, prompt_id: String)
         .record_prompt_copied(&bucket_id, &prompt_id)
         .map_err(|e| e.to_string())
 }
+
+/// Archives a prompt (see promptpad_core::store's "persistence instead of
+/// deletion" doc comment) so it stops appearing in the list.
+#[tauri::command]
+pub fn archive_prompt(
+    state: State<AppState>,
+    app: AppHandle,
+    bucket_id: String,
+    prompt_id: String,
+) -> Result<(), String> {
+    state
+        .store
+        .lock()
+        .unwrap()
+        .archive_prompt(&bucket_id, &prompt_id)
+        .map_err(|e| e.to_string())?;
+    let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
+    Ok(())
+}

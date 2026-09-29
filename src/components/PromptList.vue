@@ -11,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   create: [];
   edit: [promptId: string, text: string];
+  archive: [promptId: string];
   move: [promptId: string, beforeId: string | null, afterId: string | null];
 }>();
 
@@ -35,6 +36,7 @@ function dropIndicatorFor(promptId: string): "before" | "after" | null {
         :prompt="prompt"
         :drop-indicator="dropIndicatorFor(prompt.id)"
         @edit="(text) => emit('edit', prompt.id, text)"
+        @archive="() => emit('archive', prompt.id)"
         @dragstart="(e) => onDragStart(prompt.id, e)"
         @dragover="(e) => onDragOver(prompt.id, e)"
         @dragleave="() => onDragLeave(prompt.id)"

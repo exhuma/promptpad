@@ -14,6 +14,7 @@ const {
   createBucket,
   createPrompt,
   editPrompt,
+  archivePrompt,
   movePrompt,
 } = useWorkspace();
 
@@ -49,6 +50,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
       :prompts="currentPrompts"
       @create="createPrompt('')"
       @edit="editPrompt"
+      @archive="archivePrompt"
       @move="movePrompt"
     />
     <p v-else class="app__empty">Create a bucket to get started.</p>

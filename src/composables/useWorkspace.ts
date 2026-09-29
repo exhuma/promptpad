@@ -50,6 +50,15 @@ async function editPrompt(promptId: string, text: string): Promise<void> {
   await refreshPrompts(selectedBucketId.value);
 }
 
+async function archivePrompt(promptId: string): Promise<void> {
+  if (!selectedBucketId.value) return;
+  await invoke("archive_prompt", {
+    bucketId: selectedBucketId.value,
+    promptId,
+  });
+  await refreshPrompts(selectedBucketId.value);
+}
+
 async function movePrompt(
   promptId: string,
   beforeId: string | null,
@@ -97,6 +106,7 @@ export function useWorkspace() {
     createBucket,
     createPrompt,
     editPrompt,
+    archivePrompt,
     movePrompt,
   };
 }

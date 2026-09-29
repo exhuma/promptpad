@@ -140,6 +140,39 @@ fn move_prompt_lands_strictly_between_its_neighbors_and_records_from_to() {
 }
 
 #[test]
+fn archive_prompt_hides_it_without_destroying_the_data() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    let keep = store.create_prompt(&bucket.id, "keep me".to_string()).unwrap();
+    let doomed = store.create_prompt(&bucket.id, "delete me".to_string()).unwrap();
+
+    store.archive_prompt(&bucket.id, &doomed.id).unwrap();
+
+    let prompts = store.list_prompts(&bucket.id).unwrap();
+    let ids: Vec<&str> = prompts.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, vec![keep.id.as_str()]);
+
+    // The prompt is hidden, not destroyed -- still present in the raw
+    // bucket file on disk, just flagged archived.
+    let raw = fs::read_to_string(
+        dir.path().join("buckets").join(format!("{}.json", bucket.id)),
+    )
+    .unwrap();
+    let parsed: Value = serde_json::from_str(&raw).unwrap();
+    let doomed_json = parsed["prompts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == doomed.id)
+        .expect("archived prompt should still exist in the bucket file");
+    assert_eq!(doomed_json["archived"], true);
+    assert_eq!(doomed_json["text"], "delete me");
+
+    assert!(event_types(dir.path()).contains(&"PromptArchived".to_string()));
+}
+
+#[test]
 fn copy_prompt_appends_event_without_mutating_the_prompt() {
     let dir = tempdir().unwrap();
     let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
