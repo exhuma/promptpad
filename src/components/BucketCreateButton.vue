@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { ref, nextTick } from "vue";
+
+const emit = defineEmits<{
+  /** User confirmed a new bucket's trimmed, non-empty name. */
+  create: [name: string];
+}>();
+
+const isEditing = ref(false);
+const name = ref("");
+const inputRef = ref<HTMLInputElement | null>(null);
+
+async function startCreating() {
+  isEditing.value = true;
+  name.value = "";
+  await nextTick();
+  inputRef.value?.focus();
+}
+
+function confirm() {
+  const trimmed = name.value.trim();
+  if (trimmed) {
+    emit("create", trimmed);
+  }
+  isEditing.value = false;
+}
+
+function cancel() {
+  isEditing.value = false;
+}
+</script>
+
+<template>
+  <div class="bucket-create">
+    <input
+      v-if="isEditing"
+      ref="inputRef"
+      v-model="name"
+      class="bucket-create__input"
+      placeholder="Bucket name"
+      @keydown.enter="confirm"
+      @keydown.escape="cancel"
+      @blur="confirm"
+    />
+    <button v-else class="bucket-create__button" @click="startCreating">+ New bucket</button>
+  </div>
+</template>
+
+<style scoped>
+.bucket-create__button {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.bucket-create__button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.bucket-create__input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+</style>

@@ -1,0 +1,38 @@
+/*
+ * Entry stylesheet: declares the @layer order once, imports tokens, and
+ * holds the minimal global reset. Everything else is component-scoped
+ * <style scoped> CSS.
+ */
+
+@layer reset, base, components;
+
+@import "./tokens.css";
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--color-text);
+    background: var(--color-bg);
+  }
+
+  button,
+  textarea,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+}
