@@ -47,6 +47,12 @@ Tech-agnostic kits that do apply and are worth loading as relevant:
   applying given the natural Rust-core / webview-UI split in a Tauri app,
   but see that kit's own "when not to apply this" guidance before forcing
   the split on genuinely thin CRUD code.
+- `module-calver-release-channels` — used for `.github/workflows/
+  release.yml`, but adapted: its 4-channel alpha/beta/rc/stable cascade
+  with moving Docker-image-tag pointers doesn't apply (no Docker here).
+  Collapsed to 2 channels (unstable/stable) mapped onto GitHub Releases'
+  own `prerelease` flag and "Latest release" marker instead of a custom
+  moving-pointer scheme. See `README.md`'s "Releasing" section.
 
 No `.quartermaster.toml` pin exists yet in this repo.
 

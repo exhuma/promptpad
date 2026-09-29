@@ -28,3 +28,35 @@ npm install
 npm run tauri dev       # run the app
 cargo test -p promptpad-core   # run the storage-engine/data-model tests
 ```
+
+## Releasing
+
+`.github/workflows/release.yml` builds installers for Linux, macOS
+(universal), and Windows, and publishes them to a GitHub Release,
+triggered by pushing a CalVer tag:
+
+```
+vYYYY.M.D                  # stable -- becomes GitHub's "Latest release"
+vYYYY.M.D-alpha.N           # unstable
+vYYYY.M.D-beta.N            # unstable
+vYYYY.M.D-rc.N              # unstable
+```
+
+To cut a release: bump the `version` field in `package.json`,
+`src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` to match
+(`crates/promptpad-core/Cargo.toml` is intentionally excluded — it's an
+internal-only crate with no user-facing version), commit, then:
+
+```sh
+git tag v2026.9.29
+git push origin v2026.9.29
+```
+
+A version mismatch across those three manifests fails the workflow
+immediately (before the multi-platform build even starts) with an
+actionable error naming the offending file — see
+`scripts/check_version_sync.sh`. `scripts/derive_channel.sh` decides
+whether the release is marked a GitHub "prerelease" (any `-alpha.`/
+`-beta.`/`-rc.` suffix = unstable) or the new "Latest release" (no
+suffix = stable). Run `scripts/test_release_scripts.sh` after touching
+either script.
