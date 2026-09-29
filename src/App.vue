@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted } from "vue";
 import BucketList from "./components/BucketList.vue";
 import PromptList from "./components/PromptList.vue";
+import StatusBar from "./components/StatusBar.vue";
 import { useWorkspace } from "./composables/useWorkspace";
 import type { Prompt } from "./types/domain";
 
@@ -9,6 +10,7 @@ const {
   buckets,
   promptsByBucket,
   selectedBucketId,
+  workspacePath,
   initWorkspace,
   selectBucket,
   createBucket,
@@ -39,28 +41,40 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 
 <template>
   <div class="app">
-    <BucketList
-      :buckets="buckets"
-      :selected-bucket-id="selectedBucketId"
-      @select="selectBucket"
-      @create="createBucket"
-    />
-    <PromptList
-      v-if="selectedBucketId"
-      :prompts="currentPrompts"
-      @create="createPrompt('')"
-      @edit="editPrompt"
-      @archive="archivePrompt"
-      @move="movePrompt"
-    />
-    <p v-else class="app__empty">Create a bucket to get started.</p>
+    <div class="app__main">
+      <BucketList
+        :buckets="buckets"
+        :selected-bucket-id="selectedBucketId"
+        @select="selectBucket"
+        @create="createBucket"
+      />
+      <PromptList
+        v-if="selectedBucketId"
+        :prompts="currentPrompts"
+        @create="createPrompt('')"
+        @edit="editPrompt"
+        @archive="archivePrompt"
+        @move="movePrompt"
+      />
+      <p v-else class="app__empty">Create a bucket to get started.</p>
+    </div>
+    <StatusBar :workspace-path="workspacePath" />
   </div>
 </template>
 
 <style scoped>
 .app {
   display: flex;
+  flex-direction: column;
   height: 100vh;
+}
+
+.app__main {
+  display: flex;
+  flex: 1;
+  /* Without this, flex children with their own scroll areas (PromptList)
+     would grow instead of scrolling internally. */
+  min-height: 0;
 }
 
 .app__empty {

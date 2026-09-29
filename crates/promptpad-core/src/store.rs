@@ -48,6 +48,14 @@ impl WorkspaceStore {
         Ok(store)
     }
 
+    /// The workspace's root directory on disk -- where `workspace.json`,
+    /// `buckets/`, and `events/` live. Surfaced to the UI (see the
+    /// `get_workspace_path` Tauri command) so the user can find their data
+    /// without digging through OS-specific app-data conventions.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn create_bucket(&self, name: String) -> Result<Bucket, StoreError> {
         let bucket = Bucket {
             id: new_id(),

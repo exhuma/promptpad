@@ -5,6 +5,15 @@ use crate::AppState;
 
 const PROMPTS_CHANGED_EVENT: &str = "prompts-changed";
 
+/// The on-disk path of the workspace folder (see `AGENTS.md`'s on-disk
+/// layout note), for display in the UI -- e.g. a status bar -- so the
+/// user can find their data without knowing Tauri's per-OS app-data
+/// conventions by heart.
+#[tauri::command]
+pub fn get_workspace_path(state: State<AppState>) -> Result<String, String> {
+    Ok(state.store.lock().unwrap().root().display().to_string())
+}
+
 #[tauri::command]
 pub fn get_last_active_bucket(state: State<AppState>) -> Result<Option<String>, String> {
     state

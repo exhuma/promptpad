@@ -10,6 +10,7 @@ import { useLastActiveBucket } from "./useLastActiveBucket";
 const buckets = ref<Bucket[]>([]);
 const promptsByBucket = reactive<Record<string, Prompt[]>>({});
 const selectedBucketId = ref<string | null>(null);
+const workspacePath = ref<string | null>(null);
 let initialized = false;
 
 const lastActiveBucket = useLastActiveBucket();
@@ -80,6 +81,7 @@ async function initWorkspace(): Promise<void> {
   if (initialized) return;
   initialized = true;
 
+  workspacePath.value = await invoke<string>("get_workspace_path");
   await refreshBuckets();
 
   const remembered = await lastActiveBucket.get();
@@ -101,6 +103,7 @@ export function useWorkspace() {
     buckets,
     promptsByBucket,
     selectedBucketId,
+    workspacePath,
     initWorkspace,
     selectBucket,
     createBucket,
