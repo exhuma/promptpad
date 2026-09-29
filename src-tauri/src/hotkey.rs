@@ -28,7 +28,7 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 /// Registers the capture shortcut with the OS. Call once, from `.setup()`.
-pub fn register(app: &AppHandle) -> tauri::Result<()> {
+pub fn register(app: &AppHandle) -> Result<(), tauri_plugin_global_shortcut::Error> {
     let shortcut = Shortcut::new(Some(CAPTURE_SHORTCUT_MODIFIERS), CAPTURE_SHORTCUT_CODE);
     app.global_shortcut().register(shortcut)
 }

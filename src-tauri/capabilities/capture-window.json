@@ -1,11 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "capture-window",
-  "description": "Deliberately narrow: only quick-capture and reading the last-active bucket. No full CRUD, no clipboard access.",
+  "description": "Core Tauri APIs only. See AGENTS.md's ACL note: Tauri v2's capability/permission system gates plugin and core commands, not an app's own #[tauri::command] functions -- those are callable from any window by default once registered, regardless of this file's contents. This window is trusted the same as main here since both only ever load our own bundled HTML, never remote content.",
   "windows": ["capture"],
   "permissions": [
-    "core:default",
-    "capture_quick_prompt",
-    "get_last_active_bucket"
+    "core:default"
   ]
 }

@@ -206,7 +206,7 @@ impl WorkspaceStore {
             at: Utc::now(),
         })?;
 
-        find_prompt(&file.prompts, prompt_id).map(|p| p.clone())
+        find_prompt(&file.prompts, prompt_id).cloned()
     }
 
     /// Record that a prompt's text was copied to the clipboard. Does not

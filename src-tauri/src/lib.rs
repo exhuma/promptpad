@@ -40,7 +40,7 @@ pub fn run() {
             // app only truly exits via the tray's "Quit" menu item.
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_default();
+                    api.prevent_close();
                     let _ = window.hide();
                 }
             }
