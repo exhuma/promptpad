@@ -9,7 +9,8 @@ use tauri::{AppHandle, WebviewUrl, WebviewWindowBuilder};
 pub fn create_hidden(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, "capture", WebviewUrl::App("capture.html".into()))
         .title("promptpad capture")
-        .inner_size(480.0, 160.0)
+        // Tall enough for the bucket-target row plus the textarea.
+        .inner_size(480.0, 190.0)
         .resizable(false)
         .decorations(false)
         .always_on_top(true)
