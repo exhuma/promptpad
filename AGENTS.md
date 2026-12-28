@@ -102,6 +102,8 @@ for bucket delete), per the "every dependency needs justification" rule
 - `src/` — the Vue 3 + TypeScript frontend, two entry points: the main
   window (`App.vue`) and the always-on-top capture window
   (`CaptureApp.vue`, opened by the global hotkey).
+- `docs/user-guide.md` — the user documentation, with screenshots in
+  `docs/images/`. Update both when the UI changes.
 - `SETUP.md` — first-time Linux dev environment setup (system packages,
   Rust, scaffold).
 
@@ -131,18 +133,3 @@ conflate them:
   installed `tauri` crate's source (under `~/.cargo/registry/src/`) for
   the authoritative default-permission list per module rather than
   guessing.
-
-## Verification status (as of the first implementation pass)
-
-This slice's code was originally written in a sandbox with no Rust
-toolchain, no `sudo`, and almost no free disk space, so it went in
-uncompiled. That sandbox was later given a toolchain, the packages listed
-in `SETUP.md`, and enough disk — at which point `cargo test -p
-promptpad-core` (19 tests), `cargo clippy` (both crates, zero warnings),
-a full `cargo build -p promptpad` (compiles **and links**), and the
-frontend build (`vue-tsc --noEmit` + `vite build`, both window entries)
-all ran clean. Three real bugs were caught and fixed this way that manual
-review had missed — see the `fix:` commit. See `SETUP.md`'s
-"Verification status" section for the up-to-date detail, including what's
-still unverified (actually launching the app — that sandbox has no
-display server at all).

@@ -6,7 +6,7 @@ Fedora/Arch/openSUSE — check the
 if you're on a different distro family.
 
 You'll need a few gigabytes of free disk space — a debug build's
-`target/` directory alone reached ~7GB while verifying this (run
+`target/` directory alone can reach ~7GB (run
 `cargo clean` afterwards if space is tight; `node_modules/` is a much
 more modest ~100MB).
 
@@ -61,31 +61,3 @@ tests run without the system packages above:
 ```sh
 cargo test -p promptpad-core
 ```
-
-## Verification status
-
-As of this writing, the following have actually been run (in a sandbox
-with the same package list above, once a Rust toolchain and these
-system packages were installed) and confirmed passing:
-
-- `cargo test -p promptpad-core` — all 19 tests pass.
-- `cargo clippy` on both `promptpad-core` and `promptpad` (the full
-  Tauri app) — zero warnings.
-- `cargo build -p promptpad` — a full debug build compiles **and
-  links** successfully (Tauri runtime, both plugins, GTK/WebKit
-  bindings, all of it).
-- `npm install`, `npx vue-tsc --noEmit`, and `npx vite build` (both
-  the main and capture window entry points) — all clean.
-
-Three real bugs were caught and fixed this way that no amount of
-manual code review had found (see the `fix:` commit in the repo
-history for detail) — treat a compiler as load-bearing here, not a
-formality.
-
-**What's still unverified: actually running the app.** That sandbox has
-no display server at all (no X11, no Wayland, not even Xvfb), so
-`npm run tauri dev` has never been launched, and the full §31 manual
-walkthrough (create bucket → create prompt → drag reorder → copy →
-reload → trigger the global hotkey with the main window closed →
-confirm the capture lands in the last-active bucket) still needs to
-happen on a machine with an actual display — most likely yours.

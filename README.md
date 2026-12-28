@@ -1,126 +1,87 @@
 # promptpad
 
-A local-first desktop scratchpad for capturing and managing prompts
-during agentic coding sessions — a "better Notepad" for the
-capture-work-copy-paste loop, not a task manager.
+promptpad is a small desktop application to collect prompts for coding agents.
 
-Full product spec: Vikunja task #713 (Agentic Helper project),
-attachment `agentic-prompt-scratchpad-spec-v2.md`. See `AGENTS.md` for
-the resolved architecture decisions (runtime, storage, UI framework) and
-this repo's layout.
+While an agent is working, you usually already know what you want to ask next.
+promptpad gives you a place to write that down, without leaving what you are
+doing. When the agent is ready, you copy the prompt over. Think of it as a
+"better Notepad". It is not a task manager.
 
-## Status
+![The main window with buckets on the left and prompts on the right][main]
 
-First vertical slice implemented: buckets, prompts, inline edit with
-autosave, drag-and-drop reorder, copy-to-clipboard, and global-hotkey
-quick-capture — all backed by plain files on disk, fully offline, no
-server component of any kind. Compiles and passes its tests (see
-`SETUP.md`'s "Verification status"); not yet run against a real display
-or walked through end-to-end by hand.
+- `Ctrl+Shift+Space` opens a small capture window from any application.
+- Prompts are grouped in "buckets", for example one per project.
+- Everything works with the keyboard alone.
+- The data is stored in plain files on your computer. There is no server.
 
-## Keyboard
+The project is still young. I use it on Linux. The Windows and macOS versions
+are built automatically, but have not been tested by hand.
 
-Everything works without a mouse. The app is in one of two modes, shown
-at the left of the status bar by name and colour:
+## Installing
 
-- **Navigate** (green): single keys are commands for the bucket or prompt
-  that has the focus.
-- **Edit** (amber): keys go into the text. `Enter` or a click into a text
-  starts editing, `Esc` stops it. The text is always saved.
-
-On macOS, `Cmd` works in place of `Ctrl`, except for quick capture. `?`
-shows this list in the app.
-
-| Keys | Action |
-|---|---|
-| `Ctrl+Shift+Space` | Quick capture, from any application |
-| `Tab` / `Shift+Tab` | Next / previous area: buckets, prompts, status bar |
-| `Ctrl+N` | New prompt, also while editing |
-| `u` or `Ctrl+Z` | Undo deletes, moves, duplicates and new prompts |
-| `U` or `Ctrl+Shift+Z` | Redo |
-| `?` or `F1` | Show the shortcuts |
-| **Prompts** | |
-| `↑` `↓` or `k` `j` | Previous / next prompt |
-| `Home` / `End` | First / last prompt |
-| `Enter` | Edit |
-| `c`, `y` or `Ctrl+C` | Copy to the clipboard |
-| `d` | Duplicate, and edit the copy |
-| `n` | New prompt; it goes away again if left empty |
-| `x` or `Del` | Delete |
-| `Alt+↑` `Alt+↓` or `K` `J` | Move the prompt up / down |
-| `←` or `h` | Go to the buckets |
-| **Buckets** | |
-| `↑` `↓` or `k` `j` | Open the previous / next bucket |
-| `Enter`, `→` or `l` | Go to the prompts |
-| `n` | New bucket |
-| `x` or `Del` | Delete the bucket and its prompts |
-| **While editing** | |
-| `Esc` or `Ctrl+Enter` | Stop editing |
-| `Ctrl+Z` | Undo typing |
-
-The open bucket is also the target of the next quick capture. In the
-capture window, `Ctrl+Enter` saves and `Esc` closes. `Esc` keeps the text
-for the next time, until you save it or quit the app.
+Installers for Linux, Windows and macOS are on the [releases page][releases].
+The [user guide][guide] explains which file to take, how to use the
+application, and what doesn't work yet.
 
 ## Development
 
-See [SETUP.md](./SETUP.md) for first-time Linux environment setup
-(system packages, Rust, running the app). Short version, once set up:
+[SETUP.md][setup] lists the system packages which you need on Linux. Once they
+are installed, run the following:
 
 ```sh
 npm install
-npm run tauri dev       # run the app
-cargo test -p promptpad-core   # run the storage-engine/data-model tests
+npm run tauri dev              # run the application
+cargo test -p promptpad-core   # run the tests of the storage engine
 ```
 
-Wayland desktops find a window's icon through an installed menu entry.
-`task desktop:install` adds one for the local release build, and
-`task desktop:remove` removes it. Remove it before you install the `.deb`,
-because it would hide the package's own entry.
+The storage engine in `crates/promptpad-core` does not depend on Tauri. This
+makes it possible to test it without the GUI libraries. The user interface has
+no automated tests. [AGENTS.md][agents] describes the layout of the repository
+and the decisions behind it.
+
+Wayland desktops find the icon of a window through an installed menu entry. To
+see it with a local release build (`npm run tauri build -- --no-bundle`), run
+`task desktop:install`. Run `task desktop:remove` before you install the `.deb`,
+because the local entry would hide the one from the package.
 
 ## Releasing
 
-`.github/workflows/release.yml` builds installers for Linux, macOS
-(universal), and Windows, and publishes them to a GitHub Release,
-triggered by pushing a CalVer tag:
+Pushing a version tag starts `.github/workflows/release.yml`. It builds the
+installers and publishes them on GitHub. The version is the date of the
+release:
 
 ```
-vYYYY.M.D                  # stable -- becomes GitHub's "Latest release"
-vYYYY.M.D-alpha.N           # unstable
-vYYYY.M.D-beta.N            # unstable
-vYYYY.M.D-rc.N              # unstable
+vYYYY.M.D            # stable, becomes the "Latest release" on GitHub
+vYYYY.M.D-alpha.N    # pre-release, "beta" and "rc" work as well
 ```
 
-To cut a release, bump the version in one step with `Taskfile.yml`
-(`crates/promptpad-core/Cargo.toml` is intentionally left alone — it's
-an internal-only crate with no user-facing version):
+To make a release, set the version, commit it, then push the tag:
 
 ```sh
-task version:bump VERSION=2026.9.29-alpha.1   # or VERSION=2026.9.29 for stable
-git diff                                       # review, then commit
+task version:bump VERSION=2026.9.29-alpha.1
+git commit -am "chore: bump version to 2026.9.29-alpha.1"
 git tag v2026.9.29-alpha.1
-git push origin v2026.9.29-alpha.1
+git push origin main v2026.9.29-alpha.1
 ```
 
-`task version:current` prints the current version if you need it before
-deciding the next one.
+The version is stored in `package.json`, `src-tauri/Cargo.toml` and
+`src-tauri/tauri.conf.json`. The workflow stops before building if one of them
+differs from the tag. `crates/promptpad-core` keeps its own version, because it
+is only used internally.
 
-A version mismatch across those three manifests fails the workflow
-immediately (before the multi-platform build even starts) with an
-actionable error naming the offending file — see
-`scripts/check_version_sync.sh`. `scripts/derive_channel.sh` decides
-whether the release is marked a GitHub "prerelease" (any `-alpha.`/
-`-beta.`/`-rc.` suffix = unstable) or the new "Latest release" (no
-suffix = stable). Run `scripts/test_release_scripts.sh` after touching
-any of these scripts.
+The scripts behind this are in `scripts/`. Run `scripts/test_release_scripts.sh`
+after changing one of them.
 
-**Windows quirk:** WiX (the MSI bundler)'s legacy `ProductVersion` is
-strictly `Major.Minor.Build` (Major ≤ 255, Minor ≤ 255, Build ≤ 65535),
-which a 4-digit CalVer year as "major" violates outright — no amount of
-pre-release-only massaging fixes it. The workflow's Windows leg patches
-its own ephemeral checkout's `tauri.conf.json` to an MSI-legal numeric
-triple (`major = year % 100`, `minor = month`,
-`build = day*1000 + channel*100 + (N mod 100)`, e.g.
-`2026.9.29-alpha.2` → `26.9.29102`) via
-`scripts/windows_msi_version.sh`, purely for that platform's build —
-the committed version and the release tag itself are unaffected.
+### Why Is the Windows Version Different?
+
+An `.msi` file only accepts versions up to `255.255.65535`, so a year does not
+fit. For this reason, `scripts/windows_msi_version.sh` shortens the version
+for the Windows build only. For example, `2026.9.29-alpha.2` becomes
+`26.9.29102`. The last number is the day, followed by one digit for the channel
+and two for the pre-release number.
+
+[main]: docs/images/main-window.png
+[releases]: https://github.com/exhuma/promptpad/releases
+[guide]: docs/user-guide.md
+[setup]: SETUP.md
+[agents]: AGENTS.md
