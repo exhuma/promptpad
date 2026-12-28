@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, nextTick } from "vue";
+import { nextTick, ref } from "vue";
+import BucketNameInput from "./BucketNameInput.vue";
 
 const emit = defineEmits<{
   /** User confirmed a new bucket's trimmed, non-empty name. */
@@ -14,27 +15,16 @@ defineProps<{
 }>();
 
 const isEditing = ref(false);
-const name = ref("");
 const buttonRef = ref<HTMLButtonElement | null>(null);
-const inputRef = ref<HTMLInputElement | null>(null);
+const inputRef = ref<InstanceType<typeof BucketNameInput> | null>(null);
 
-async function startCreating() {
-  if (isEditing.value) return;
+function startCreating() {
   isEditing.value = true;
-  name.value = "";
-  await nextTick();
-  inputRef.value?.focus();
 }
 
-/** Also runs on blur, and Chromium fires blur when Enter or Escape removes
- * the focused input -- hence the guard. */
-function confirm() {
-  if (!isEditing.value) return;
+function confirm(name: string) {
   isEditing.value = false;
-  const trimmed = name.value.trim();
-  if (trimmed) {
-    emit("create", trimmed);
-  }
+  if (name) emit("create", name);
 }
 
 async function cancel() {
@@ -48,17 +38,7 @@ defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.
 
 <template>
   <div class="bucket-create">
-    <input
-      v-if="isEditing"
-      ref="inputRef"
-      v-model="name"
-      class="bucket-create__input"
-      aria-label="Bucket name"
-      placeholder="Bucket name"
-      @keydown.enter="confirm"
-      @keydown.escape="cancel"
-      @blur="confirm"
-    />
+    <BucketNameInput v-if="isEditing" ref="inputRef" @confirm="confirm" @cancel="cancel" />
     <button
       v-else
       ref="buttonRef"
@@ -87,13 +67,5 @@ defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.
 .bucket-create__button:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);
-}
-
-.bucket-create__input {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
 }
 </style>

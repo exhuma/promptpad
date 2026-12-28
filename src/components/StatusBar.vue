@@ -21,10 +21,10 @@ const { message, error } = useStatus();
 
 const hint = computed(() => {
   if (props.isEditing) {
-    return props.area === "buckets" ? "Enter create · Esc cancel" : "Esc done";
+    return props.area === "buckets" ? "Enter save · Esc cancel" : "Esc done";
   }
   return {
-    buckets: "↑↓ choose · → prompts · n new · x delete",
+    buckets: "↑↓ choose · → prompts · n new · F2 rename · x delete",
     prompts: "↑↓ choose · Enter edit · c copy · d duplicate · n new · x delete",
     status: "Tab next area",
   }[props.area];

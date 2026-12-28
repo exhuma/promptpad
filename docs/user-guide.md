@@ -76,6 +76,11 @@ and colour:
 
 Press `Alt+↑` or `Alt+↓` to move a prompt. You can also drag it with the mouse.
 
+## Renaming a Bucket
+
+Press `F2` in the list of buckets, or choose *Edit → Rename Bucket*. `Enter`
+saves the new name, and `Esc` keeps the old one.
+
 ## Deleting and Undoing
 
 Press `x` to delete the prompt or the bucket that has the focus. A bucket with
@@ -84,8 +89,8 @@ prompts in it asks first, because they are deleted with it:
 ![The question before a bucket with three prompts is deleted][delete]
 
 `u` undoes the last change, and pressing it again goes back further. This
-covers deletes, moves, duplicates and new prompts. The list of changes is
-forgotten when you quit promptpad.
+covers deletes, moves, renames, duplicates and new prompts. The list of changes
+is forgotten when you quit promptpad.
 
 > **Note:** Deleted prompts and buckets are only hidden. Their text stays in the
 > data folder, so don't rely on this to get rid of a password.
@@ -136,7 +141,7 @@ two in the settings.
 | `F10` | Open the menu |
 | `Ctrl+,` | Settings |
 | `Ctrl+N` | New prompt, also while editing |
-| `u` or `Ctrl+Z` | Undo deletes, moves, duplicates and new prompts |
+| `u` or `Ctrl+Z` | Undo deletes, moves, renames, duplicates and new prompts |
 | `U` or `Ctrl+Shift+Z` | Redo |
 | `?` or `F1` | Show the shortcuts |
 | **Prompts** | |
@@ -153,6 +158,7 @@ two in the settings.
 | `↑` `↓` or `k` `j` | Open the previous / next bucket |
 | `Enter`, `→` or `l` | Go to the prompts |
 | `n` | New bucket |
+| `F2` | Rename the bucket |
 | `x` or `Del` | Delete the bucket and its prompts |
 | **While editing** | |
 | `Esc` or `Ctrl+Enter` | Stop editing |
@@ -172,7 +178,6 @@ file in the `buckets` folder. To back up your prompts, copy the whole folder.
 - On Linux, the first key you press after opening the menu with `Alt` and a
   letter may get lost. This is a bug in WebKitGTK, which draws the window. `F10`
   is not affected.
-- Buckets can't be renamed.
 - There is no search and no sync between computers.
 
 [main]: images/main-window.png

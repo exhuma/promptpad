@@ -118,6 +118,22 @@ impl WorkspaceStore {
         Ok(buckets)
     }
 
+    pub fn rename_bucket(&self, bucket_id: &str, name: String) -> Result<Bucket, StoreError> {
+        let mut file = self.load_bucket_file(bucket_id)?;
+        let old_name = std::mem::replace(&mut file.bucket.name, name.clone());
+        self.save_bucket_file(&file)?;
+
+        self.append_event(PromptEvent::BucketRenamed {
+            id: new_id(),
+            bucket_id: bucket_id.to_string(),
+            old_name,
+            new_name: name,
+            at: Utc::now(),
+        })?;
+
+        Ok(file.bucket)
+    }
+
     /// Archives a bucket with everything in it. `restore_bucket` reverses
     /// it. The bucket also stops being the quick-capture target: a prompt
     /// captured into it would never be seen.

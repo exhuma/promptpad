@@ -28,6 +28,7 @@ const {
   changeFolder,
   selectBucket,
   createBucket,
+  renameBucket,
   deleteBucket,
   createPrompt,
   currentText,
@@ -202,6 +203,7 @@ const menuActions: Record<MenuCommand, () => unknown> = {
   "copy-prompt": () => withPrompt((prompt) => copyPrompt(prompt, currentText(prompt))),
   "duplicate-prompt": () => withPrompt(onDuplicate),
   "delete-prompt": () => withPrompt(onDelete),
+  "rename-bucket": () => bucketList.value?.startRenaming(),
   "delete-bucket": () => selectedBucket.value && onDeleteBucket(selectedBucket.value),
   shortcuts: () => shortcutsDialog.value?.open(),
 };
@@ -221,6 +223,7 @@ useMenu(
       "copy-prompt": hasPrompt,
       "duplicate-prompt": hasPrompt,
       "delete-prompt": hasPrompt,
+      "rename-bucket": Boolean(selectedBucket.value),
       "delete-bucket": Boolean(selectedBucket.value),
     };
   },
@@ -297,6 +300,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         :selected-bucket-id="selectedBucketId"
         @select="selectBucket"
         @create="onCreateBucket"
+        @rename="renameBucket"
         @delete="onDeleteBucket"
         @to-prompts="focusArea('prompts')"
       />

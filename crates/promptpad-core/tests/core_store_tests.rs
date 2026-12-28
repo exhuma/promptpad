@@ -286,6 +286,25 @@ fn archive_bucket_clears_it_as_the_capture_target() {
     assert_eq!(store.get_last_active_bucket().unwrap(), None);
 }
 
+/// Ensure a renamed bucket keeps its prompts, and shows the new name after a
+/// restart.
+#[test]
+fn rename_bucket_changes_only_the_name() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Tpyo".to_string()).unwrap();
+    store.create_prompt(&bucket.id, "keep me".to_string()).unwrap();
+
+    store.rename_bucket(&bucket.id, "Typo".to_string()).unwrap();
+
+    let reopened = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let buckets = reopened.list_buckets().unwrap();
+    assert_eq!(buckets.len(), 1);
+    assert_eq!((&buckets[0].id, buckets[0].name.as_str()), (&bucket.id, "Typo"));
+    assert_eq!(reopened.list_prompts(&bucket.id).unwrap()[0].text, "keep me");
+    assert_eq!(event_types(dir.path()).last().unwrap(), "BucketRenamed");
+}
+
 /// Marks a file as written by the next version of the format, with content
 /// that this version can't read, and returns what is in it now.
 fn write_newer_format(path: &Path) -> String {

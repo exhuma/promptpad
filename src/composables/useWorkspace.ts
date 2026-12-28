@@ -64,6 +64,26 @@ function restore(bucketId: string, promptId: string) {
   return invoke<void>("restore_prompt", { bucketId, promptId });
 }
 
+async function applyBucketName(bucketId: string, name: string) {
+  await invoke("rename_bucket", { bucketId, name });
+  await refreshBuckets();
+}
+
+async function renameBucket(bucket: Bucket, name: string): Promise<void> {
+  const { id: bucketId, name: oldName } = bucket;
+  await attempt("Could not rename the bucket", async () => {
+    await applyBucketName(bucketId, name);
+    history.record({
+      label: `rename “${oldName}” to “${name}”`,
+      bucketId,
+      promptId: null,
+      undo: () => applyBucketName(bucketId, oldName),
+      redo: () => applyBucketName(bucketId, name),
+    });
+    notify(`Renamed “${oldName}” to “${name}”`);
+  });
+}
+
 /** Archives a bucket. If it was open, the one that takes its place in the
  * list opens instead. */
 async function archiveBucket(bucketId: string) {
@@ -292,6 +312,7 @@ export function useWorkspace() {
     changeFolder,
     selectBucket,
     createBucket,
+    renameBucket,
     deleteBucket,
     createPrompt,
     deletePrompt,

@@ -29,7 +29,7 @@ const FILE: [Entry; 6] = [
     None,
     Some(("quit-app", "&Quit")),
 ];
-const EDIT: [Entry; 8] = [
+const EDIT: [Entry; 9] = [
     Some(("undo", "&Undo (u)")),
     Some(("redo", "&Redo (Shift+u)")),
     None,
@@ -37,6 +37,7 @@ const EDIT: [Entry; 8] = [
     Some(("duplicate-prompt", "Dup&licate Prompt (d)")),
     Some(("delete-prompt", "&Delete Prompt (x)")),
     None,
+    Some(("rename-bucket", "Re&name Bucket (F2)")),
     Some(("delete-bucket", "Delete &Bucket…")),
 ];
 const HELP: [Entry; 3] = [
