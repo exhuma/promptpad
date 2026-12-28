@@ -7,7 +7,11 @@ pub mod events;
 pub mod ids;
 pub mod model;
 pub mod position;
+pub mod relocate;
+pub mod settings;
 pub mod store;
 
 pub use model::{Bucket, BucketFile, Prompt, PromptEvent, WorkspaceMeta};
+pub use relocate::{prepare_folder, Arrival};
+pub use settings::Settings;
 pub use store::{StoreError, WorkspaceStore};

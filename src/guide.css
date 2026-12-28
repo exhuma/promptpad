@@ -1,0 +1,49 @@
+/* The user guide is generated from Markdown, so its elements have no
+   classes to style. */
+@layer components {
+  .guide {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-6) var(--space-8);
+  }
+
+  .guide h1,
+  .guide h2 {
+    line-height: 1.25;
+  }
+
+  .guide h2 {
+    margin-top: var(--space-8);
+  }
+
+  .guide img {
+    max-width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .guide code {
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  .guide blockquote {
+    margin: var(--space-4) 0;
+    padding: 0 var(--space-4);
+    border-left: 3px solid var(--color-edit);
+  }
+
+  .guide table {
+    border-collapse: collapse;
+  }
+
+  .guide :is(th, td) {
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+}

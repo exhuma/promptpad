@@ -37,7 +37,9 @@ macOS versions are built automatically, but have not been tested by hand.
 3. Type the text and press `Esc` when you are done. It is saved while you type.
 4. Press `c` to copy the prompt, and paste it into your agent.
 
-All of this works with the mouse as well.
+All of this works with the mouse as well. The menu bar contains the most
+important actions. To open it with the keyboard, press `F10`. You can also read
+this guide in promptpad, with *Help → User Guide*.
 
 ## Quick Capture
 
@@ -54,8 +56,8 @@ another one.
 until you save it or quit promptpad.
 
 Quick capture only works while promptpad is running. For this reason, closing
-the main window does not quit it. To quit, use the menu of the icon in the
-system tray.
+the main window does not quit it. Press `Ctrl+Alt+P` to get the window back. To
+quit, choose *File → Quit* or use the menu of the icon in the system tray.
 
 ## Navigate and Edit
 
@@ -88,16 +90,47 @@ forgotten when you quit promptpad.
 > **Note:** Deleted prompts and buckets are only hidden. Their text stays in the
 > data folder, so don't rely on this to get rid of a password.
 
+## Settings
+
+Press `Ctrl+,` or choose *File → Settings*. Changes apply immediately.
+
+![The settings with two shortcuts and the storage folder][settings]
+
+**Shortcuts in all applications**: press the button with the current keys, then
+the new ones. A shortcut needs at least `Ctrl`, `Alt` or the Windows key
+(`Super`), except for the function keys. "Turn off" gives the keys back to other
+applications.
+
+**Storage folder**: this is where your prompts are kept. What happens with
+another folder depends on what is in it:
+
+- An *empty* folder gets a copy of your data. The old folder stays where it is
+  as a backup. You can delete it once you have seen that everything arrived.
+- A folder which already contains promptpad data is opened as it is. Nothing is
+  copied, and your previous data stays in the old folder.
+- Any other folder is refused, so that your files don't get mixed up.
+
+You can put the folder on a disk that is not always connected. If it is missing
+when promptpad starts, promptpad says so and lets you try again.
+
+> **Warning:** If the folder is synchronised between computers, only run
+> promptpad on one of them at a time. Otherwise, one computer may overwrite the
+> changes of the other.
+
 ## All Shortcuts
 
 Press `?` to see this list in the application. On macOS, use `Cmd` in place of
-`Ctrl`, except for quick capture.
+`Ctrl`, except for the two which work in any application. You can change those
+two in the settings.
 
 | Keys | Action |
 |---|---|
 | **Everywhere** | |
 | `Ctrl+Shift+Space` | Quick capture, from any application |
-| `Tab` / `Shift+Tab` | Next / previous area: buckets, prompts, status bar |
+| `Ctrl+Alt+P` | Show promptpad, from any application |
+| `Tab` | Switch between buckets and prompts |
+| `F10` | Open the menu |
+| `Ctrl+,` | Settings |
 | `Ctrl+N` | New prompt, also while editing |
 | `u` or `Ctrl+Z` | Undo deletes, moves, duplicates and new prompts |
 | `U` or `Ctrl+Shift+Z` | Redo |
@@ -123,17 +156,18 @@ Press `?` to see this list in the application. On macOS, use `Cmd` in place of
 
 ## Where Is My Data?
 
-The disk icon in the status bar shows the folder. Press it to copy the path.
-Each bucket is one JSON file in the `buckets` folder. To back up your prompts,
-copy the whole folder.
+The settings show the folder and let you copy its path. Each bucket is one JSON
+file in the `buckets` folder. To back up your prompts, copy the whole folder.
 
 ## Known Limits
 
-- Starting promptpad a second time while it is running fails, because the
-  first one already owns the quick capture shortcut. Open the main window from
-  the tray icon instead.
-- The quick capture shortcut can't be changed. promptpad also doesn't start if
-  another application already uses it.
+- On Linux with Wayland, the shortcuts for all applications depend on the
+  desktop. They work with KDE. Others may not pass the keys on.
+- If a new shortcut does nothing although promptpad accepted it, your desktop
+  probably uses the same keys.
+- On Linux, the first key you press after opening the menu with `Alt` and a
+  letter may get lost. This is a bug in WebKitGTK, which draws the window. `F10`
+  is not affected.
 - Buckets can't be renamed.
 - There is no search and no sync between computers.
 
@@ -141,4 +175,5 @@ copy the whole folder.
 [capture]: images/quick-capture.png
 [edit]: images/edit-mode.png
 [delete]: images/delete-bucket.png
+[settings]: images/settings.png
 [releases]: https://github.com/exhuma/promptpad/releases

@@ -27,6 +27,11 @@ export function createUndoHistory() {
     done.value = done.value.filter((step) => step.promptId !== promptId);
   }
 
+  function clear() {
+    done.value = [];
+    undone.value = [];
+  }
+
   /** Moves the last step of one stack to the other. A step that fails
    * stays where it is, so the user can try again. */
   async function shift(from: typeof done, to: typeof done, run: (step: UndoStep) => Promise<void>) {
@@ -45,8 +50,10 @@ export function createUndoHistory() {
 
   return {
     canUndo: computed(() => done.value.length > 0),
+    canRedo: computed(() => undone.value.length > 0),
     record,
     forget,
+    clear,
     undo: () => shift(done, undone, (step) => step.undo()),
     redo: () => shift(undone, done, (step) => step.redo()),
   };

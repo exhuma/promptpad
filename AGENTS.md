@@ -1,9 +1,8 @@
 # promptpad
 
 Local-first Tauri desktop app for capturing and managing prompts during
-agentic coding sessions — a "better Notepad" scratchpad. Full spec:
-Vikunja task #713 (Agentic Helper project), attachment
-`agentic-prompt-scratchpad-spec-v2.md`.
+agentic coding sessions — a "better Notepad" scratchpad. Open
+work is tracked in the [GitHub issues](https://github.com/exhuma/promptpad/issues).
 
 **Hard constraint:** no server component, ever — with the sole exception
 of a small STUN/TURN-style signaling service for the future P2P sync
@@ -56,7 +55,7 @@ Tech-agnostic kits that do apply and are worth loading as relevant:
 
 No `.quartermaster.toml` pin exists yet in this repo.
 
-## Project-specific direction (from spec v2, see task #713 for full detail)
+## Project-specific direction
 
 - Storage: plain files on disk are canonical — no IndexedDB/OPFS, no
   separate export/import feature.
@@ -75,19 +74,17 @@ No `.quartermaster.toml` pin exists yet in this repo.
 
 Decided: Reka UI + hand-written CSS (`module-vue-ui-toolbelt` route 2),
 not Vuetify — Vuetify's Material look reads as enterprise PM/dashboard
-software (Jira/Linear/Notion-adjacent), which the spec explicitly says
-to avoid; Reka UI's unstyled ARIA-compliant primitives keep the UI a
+software (Jira/Linear/Notion-adjacent), which this app should avoid; Reka UI's unstyled ARIA-compliant primitives keep the UI a
 plain, unbranded "better Notepad" while still getting correct
 keyboard/focus/ARIA behaviour for free. Design tokens live in
 `src/tokens.css`; component styles are hand-written `<style scoped>` CSS
 per component, no CSS utility framework.
 
 Note: the `reka-ui` package itself is **not** an installed dependency yet
-— this first slice's UI (bucket list, prompt cards, plain textareas) is
-all semantic HTML with no need for a headless primitive. Add `reka-ui`
-only once a component genuinely needs one (e.g. a future confirm dialog
-for bucket delete), per the "every dependency needs justification" rule
-— don't install it speculatively.
+— the UI is all semantic HTML, and the dialogs use the native `<dialog>`.
+Add `reka-ui` only once a component genuinely needs a headless primitive,
+per the "every dependency needs justification" rule — don't install it
+speculatively.
 
 ## Repo layout
 
@@ -97,11 +94,12 @@ for bucket delete), per the "every dependency needs justification" rule
   promptpad-core`) without the GTK/webkit toolchain `src-tauri` needs.
 - `src-tauri/` — the Tauri app: thin `#[tauri::command]` handlers in
   `src/commands/` that call into `promptpad-core`, plus `tray.rs`,
-  `hotkey.rs`, and `capture_window.rs` for the global-hotkey quick-capture
-  flow.
-- `src/` — the Vue 3 + TypeScript frontend, two entry points: the main
-  window (`App.vue`) and the always-on-top capture window
-  (`CaptureApp.vue`, opened by the global hotkey).
+  `menu.rs`, `state.rs` (settings and open workspace), `hotkey.rs` (global
+  shortcuts), and one `*_window.rs` per window.
+- `src/` — the Vue 3 + TypeScript frontend, one entry point per window:
+  the main window (`App.vue`), the always-on-top capture window
+  (`CaptureApp.vue`, opened by the global hotkey) and the user guide
+  (`guide-main.ts`, built from `docs/user-guide.md`).
 - `docs/user-guide.md` — the user documentation, with screenshots in
   `docs/images/`. Update both when the UI changes.
 - `SETUP.md` — first-time Linux dev environment setup (system packages,

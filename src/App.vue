@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import BucketList from "./components/BucketList.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import PromptList from "./components/PromptList.vue";
+import SettingsDialog from "./components/SettingsDialog.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
 import StatusBar from "./components/StatusBar.vue";
+import WorkspaceMissing from "./components/WorkspaceMissing.vue";
 import { focusSettled, isTextField, useFocusAreas, type Area } from "./composables/useFocusAreas";
+import { useClipboardCopy } from "./composables/useClipboardCopy";
+import { useMenu, type MenuCommand } from "./composables/useMenu";
+import { useSettings } from "./composables/useSettings";
+import { useStatus } from "./composables/useStatus";
 import { useWorkspace } from "./composables/useWorkspace";
 import type { Bucket, Prompt } from "./types/domain";
 
@@ -13,10 +20,12 @@ const {
   buckets,
   promptsByBucket,
   selectedBucketId,
-  workspacePath,
   saveError,
   canUndo,
+  canRedo,
   initWorkspace,
+  reopenWorkspace,
+  changeFolder,
   selectBucket,
   createBucket,
   deleteBucket,
@@ -24,21 +33,27 @@ const {
   currentText,
   setText,
   saveNow,
-  retrySaves,
+  saveAll,
   deletePrompt,
   discardPrompt,
   stepHistory,
   movePrompt,
 } = useWorkspace();
+const { settings } = useSettings();
+const { attempt, notify } = useStatus();
+const { copyPrompt } = useClipboardCopy();
 
 const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
 const promptList = ref<InstanceType<typeof PromptList> | null>(null);
 const shortcutsDialog = ref<InstanceType<typeof ShortcutsDialog> | null>(null);
 
+const settingsDialog = ref<InstanceType<typeof SettingsDialog> | null>(null);
+const missingView = ref<InstanceType<typeof WorkspaceMissing> | null>(null);
 const deleteDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null);
 
 function isDialogOpen(): boolean {
-  return Boolean(shortcutsDialog.value?.isOpen() || deleteDialog.value?.isOpen());
+  const dialogs = [shortcutsDialog, settingsDialog, deleteDialog];
+  return dialogs.some((dialog) => dialog.value?.isOpen());
 }
 
 const { area, isEditing, focusNextStop } = useFocusAreas(focusArea, isDialogOpen);
@@ -48,7 +63,8 @@ const currentPrompts = computed<Prompt[] | undefined>(() =>
 );
 
 function focusArea(target: Area) {
-  if (target === "buckets" || !promptList.value) bucketList.value?.focusPane();
+  if (missingView.value) missingView.value.focusPane();
+  else if (target === "buckets" || !promptList.value) bucketList.value?.focusPane();
   else promptList.value.focusPane();
 }
 
@@ -136,10 +152,79 @@ async function onStepHistory(direction: "undo" | "redo") {
 }
 
 async function onRetrySave() {
-  await retrySaves();
+  const isSaved = await saveAll();
   await nextTick();
-  if (!saveError.value) focusArea("prompts");
+  if (isSaved) focusArea("prompts");
 }
+
+async function onReopenWorkspace() {
+  await reopenWorkspace();
+  await nextTick();
+  focusArea("prompts");
+}
+
+/** For the view that replaces the lists while the folder is missing. */
+async function onReplaceFolder() {
+  await attempt("The folder was not changed", async () => {
+    const result = await changeFolder();
+    if (result) notify(result);
+  });
+  await nextTick();
+  focusArea("prompts");
+}
+
+/** The prompt a menu entry is about: the one that had the focus last. */
+function currentPrompt(): Prompt | undefined {
+  return currentPrompts.value?.find((prompt) => prompt.id === promptList.value?.currentId());
+}
+
+function withPrompt(action: (prompt: Prompt) => unknown) {
+  const prompt = currentPrompt();
+  if (prompt) return action(prompt);
+}
+
+/** In a text, the menu undoes typing, just like Ctrl+Z does there. */
+function onMenuStep(direction: "undo" | "redo") {
+  if (isEditing.value) document.execCommand(direction);
+  else return onStepHistory(direction);
+}
+
+const menuActions: Record<MenuCommand, () => unknown> = {
+  "new-prompt": onCreate,
+  "new-bucket": () => bucketList.value?.startCreating(),
+  settings: () => settingsDialog.value?.open(),
+  "quit-app": async () => {
+    // Unsaved text keeps the app open; the status bar says why.
+    if (await saveAll()) await invoke("quit");
+  },
+  undo: () => onMenuStep("undo"),
+  redo: () => onMenuStep("redo"),
+  "copy-prompt": () => withPrompt((prompt) => copyPrompt(prompt, currentText(prompt))),
+  "duplicate-prompt": () => withPrompt(onDuplicate),
+  "delete-prompt": () => withPrompt(onDelete),
+  "delete-bucket": () => selectedBucket.value && onDeleteBucket(selectedBucket.value),
+  shortcuts: () => shortcutsDialog.value?.open(),
+};
+
+useMenu(
+  (command) => {
+    if (command === "quit-app" || !isDialogOpen()) void menuActions[command]();
+  },
+  () => {
+    const isReady = settings.value?.isWorkspaceOpen ?? false;
+    const hasPrompt = Boolean(currentPrompts.value?.length);
+    return {
+      "new-prompt": isReady,
+      "new-bucket": isReady,
+      undo: isEditing.value || canUndo.value,
+      redo: isEditing.value || canRedo.value,
+      "copy-prompt": hasPrompt,
+      "duplicate-prompt": hasPrompt,
+      "delete-prompt": hasPrompt,
+      "delete-bucket": Boolean(selectedBucket.value),
+    };
+  },
+);
 
 let isMoving = false;
 async function onMove(promptId: string, beforeId: string | null, afterId: string | null) {
@@ -162,9 +247,11 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
   const key = event.key.toLowerCase();
   const ctrl = event.ctrlKey || event.metaKey;
 
+  if (key === "," && ctrl) return () => settingsDialog.value?.open();
   if (key === "f1") return () => shortcutsDialog.value?.open();
   // WebKitGTK calls Shift+Tab "Unidentified"; the key code is right.
   if (event.code === "Tab" && !ctrl && !event.altKey) return () => focusNextStop(event.shiftKey ? -1 : 1);
+  if (missingView.value) return null;
   if (key === "n" && ctrl && !event.shiftKey) return onCreate;
   // Everything else belongs to the text while there is one being edited.
   if (isTextField(event.target) || event.altKey) return null;
@@ -195,7 +282,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 
 <template>
   <div class="app">
-    <div class="app__main">
+    <WorkspaceMissing
+      v-if="settings && !settings.isWorkspaceOpen"
+      ref="missingView"
+      :path="settings.workspacePath"
+      @retry="onReopenWorkspace"
+      @choose="onReplaceFolder"
+    />
+    <div v-else class="app__main">
       <BucketList
         ref="bucketList"
         :buckets="buckets"
@@ -225,14 +319,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
     <StatusBar
       :is-editing="isEditing"
       :area="area"
-      :workspace-path="workspacePath"
       :save-error="saveError"
-      :can-undo="canUndo"
       @retry-save="onRetrySave"
-      @undo="onStepHistory('undo')"
-      @show-shortcuts="shortcutsDialog?.open()"
     />
     <ShortcutsDialog ref="shortcutsDialog" />
+    <SettingsDialog ref="settingsDialog" :change-folder="changeFolder" />
     <ConfirmDialog
       ref="deleteDialog"
       :question="`Delete “${selectedBucket?.name}”?`"

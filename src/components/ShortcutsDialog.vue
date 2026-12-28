@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useSettings } from "../composables/useSettings";
 
+const { settings } = useSettings();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 
-const groups: { title: string; shortcuts: [keys: string, action: string][] }[] = [
+const groups = computed<{ title: string; shortcuts: [keys: string, action: string][] }[]>(() => [
   {
     title: "Everywhere",
     shortcuts: [
-      ["Ctrl+Shift+Space", "Quick capture, from any application"],
-      ["Tab / Shift+Tab", "Next / previous area: buckets, prompts, status bar"],
+      [settings.value?.captureShortcut ?? "Off", "Quick capture, from any application"],
+      [settings.value?.mainWindowShortcut ?? "Off", "Show promptpad, from any application"],
+      ["Tab", "Switch between buckets and prompts"],
+      ["F10", "Open the menu"],
+      ["Ctrl+,", "Settings"],
       ["Ctrl+N", "New prompt, also while editing"],
       ["u or Ctrl+Z", "Undo deletes, moves, duplicates and new prompts"],
       ["U or Ctrl+Shift+Z", "Redo"],
@@ -45,7 +50,7 @@ const groups: { title: string; shortcuts: [keys: string, action: string][] }[] =
       ["Ctrl+Z", "Undo typing"],
     ],
   },
-];
+]);
 
 // The native modal dialog traps focus, closes on Escape and gives the
 // focus back to where it was.
@@ -65,7 +70,7 @@ defineExpose({
       <section v-for="group in groups" :key="group.title" class="shortcuts__section">
         <h3 class="shortcuts__group">{{ group.title }}</h3>
         <dl class="shortcuts__list">
-          <template v-for="[keys, action] in group.shortcuts" :key="keys">
+          <template v-for="[keys, action] in group.shortcuts" :key="action">
             <dt>
               <kbd>{{ keys }}</kbd>
             </dt>

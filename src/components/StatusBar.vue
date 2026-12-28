@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Area } from "../composables/useFocusAreas";
-import DataPathButton from "./DataPathButton.vue";
 import { useStatus } from "../composables/useStatus";
 
 const props = defineProps<{
@@ -9,21 +8,13 @@ const props = defineProps<{
   isEditing: boolean;
   /** The part of the window that has the keyboard focus. */
   area: Area;
-  /** Absolute path of the on-disk workspace folder, or null while it's
-   * still being fetched at startup. */
-  workspacePath: string | null;
   /** Why the last autosave failed, while there is unsaved text. */
   saveError: string | null;
-  /** Whether there is something to undo. */
-  canUndo: boolean;
 }>();
 
 const emit = defineEmits<{
   /** User wants to try the failed autosave again. */
   retrySave: [];
-  /** User wants the last step undone. */
-  undo: [];
-  showShortcuts: [];
 }>();
 
 const { message, error } = useStatus();
@@ -59,18 +50,6 @@ const shownError = computed(() =>
     <span role="status" class="status-bar__message" :title="message">{{
       shownError ? "" : message
     }}</span>
-    <button v-if="canUndo" class="status-bar__action" title="Undo (u)" @click="emit('undo')">
-      Undo
-    </button>
-    <DataPathButton v-if="workspacePath" :path="workspacePath" />
-    <button
-      class="status-bar__action"
-      aria-keyshortcuts="? F1"
-      aria-haspopup="dialog"
-      @click="emit('showShortcuts')"
-    >
-      Shortcuts (?)
-    </button>
   </footer>
 </template>
 

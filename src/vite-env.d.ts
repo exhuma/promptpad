@@ -5,3 +5,9 @@ declare module "*.vue" {
   const component: DefineComponent<{}, {}, any>;
   export default component;
 }
+
+/** Markdown becomes HTML at build time, see `vite.config.ts`. */
+declare module "*.md" {
+  const html: string;
+  export default html;
+}

@@ -1,7 +1,7 @@
 use promptpad_core::Prompt;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::AppState;
+use crate::state::AppState;
 
 /// Emitted after any mutating prompt command succeeds, so an already-open
 /// main window can refresh the affected bucket — used in particular so a
@@ -18,24 +18,14 @@ pub fn create_prompt(
     bucket_id: String,
     text: String,
 ) -> Result<Prompt, String> {
-    let prompt = state
-        .store
-        .lock()
-        .unwrap()
-        .create_prompt(&bucket_id, text)
-        .map_err(|e| e.to_string())?;
+    let prompt = state.with_store(|store| store.create_prompt(&bucket_id, text))?;
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(prompt)
 }
 
 #[tauri::command]
 pub fn list_prompts(state: State<AppState>, bucket_id: String) -> Result<Vec<Prompt>, String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .list_prompts(&bucket_id)
-        .map_err(|e| e.to_string())
+    state.with_store(|store| store.list_prompts(&bucket_id))
 }
 
 #[tauri::command]
@@ -46,12 +36,7 @@ pub fn edit_prompt(
     prompt_id: String,
     text: String,
 ) -> Result<Prompt, String> {
-    let prompt = state
-        .store
-        .lock()
-        .unwrap()
-        .edit_prompt(&bucket_id, &prompt_id, text)
-        .map_err(|e| e.to_string())?;
+    let prompt = state.with_store(|store| store.edit_prompt(&bucket_id, &prompt_id, text))?;
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(prompt)
 }
@@ -68,17 +53,7 @@ pub fn move_prompt(
     before_id: Option<String>,
     after_id: Option<String>,
 ) -> Result<Prompt, String> {
-    let prompt = state
-        .store
-        .lock()
-        .unwrap()
-        .move_prompt(
-            &bucket_id,
-            &prompt_id,
-            before_id.as_deref(),
-            after_id.as_deref(),
-        )
-        .map_err(|e| e.to_string())?;
+    let prompt = state.with_store(|store| store.move_prompt(&bucket_id, &prompt_id, before_id.as_deref(), after_id.as_deref()))?;
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(prompt)
 }
@@ -89,12 +64,7 @@ pub fn move_prompt(
 /// `PromptCopied` event, it does not touch the clipboard itself.
 #[tauri::command]
 pub fn copy_prompt(state: State<AppState>, bucket_id: String, prompt_id: String) -> Result<(), String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .record_prompt_copied(&bucket_id, &prompt_id)
-        .map_err(|e| e.to_string())
+    state.with_store(|store| store.record_prompt_copied(&bucket_id, &prompt_id))
 }
 
 /// Archives a prompt (see promptpad_core::store's "persistence instead of
@@ -106,12 +76,7 @@ pub fn archive_prompt(
     bucket_id: String,
     prompt_id: String,
 ) -> Result<(), String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .archive_prompt(&bucket_id, &prompt_id)
-        .map_err(|e| e.to_string())?;
+    state.with_store(|store| store.archive_prompt(&bucket_id, &prompt_id))?;
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(())
 }
@@ -124,12 +89,7 @@ pub fn restore_prompt(
     bucket_id: String,
     prompt_id: String,
 ) -> Result<(), String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .restore_prompt(&bucket_id, &prompt_id)
-        .map_err(|e| e.to_string())?;
+    state.with_store(|store| store.restore_prompt(&bucket_id, &prompt_id))?;
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(())
 }

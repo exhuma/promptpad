@@ -22,7 +22,12 @@ pub enum StoreError {
     Serde(#[from] serde_json::Error),
     #[error("not found: {0}")]
     NotFound(String),
+    #[error("{0}")]
+    Refused(String),
 }
+
+/// The file that makes a folder a workspace.
+pub(crate) const WORKSPACE_FILE: &str = "workspace.json";
 
 pub struct WorkspaceStore {
     root: PathBuf,
@@ -48,9 +53,14 @@ impl WorkspaceStore {
         Ok(store)
     }
 
+    /// Whether *dir* contains a workspace already.
+    pub fn exists(dir: &Path) -> bool {
+        dir.join(WORKSPACE_FILE).is_file()
+    }
+
     /// The workspace's root directory on disk -- where `workspace.json`,
     /// `buckets/`, and `events/` live. Surfaced to the UI (see the
-    /// `get_workspace_path` Tauri command) so the user can find their data
+    /// `get_settings` Tauri command) so the user can find their data
     /// without digging through OS-specific app-data conventions.
     pub fn root(&self) -> &Path {
         &self.root
@@ -311,7 +321,7 @@ impl WorkspaceStore {
     }
 
     fn workspace_meta_path(&self) -> PathBuf {
-        self.root.join("workspace.json")
+        self.root.join(WORKSPACE_FILE)
     }
 
     fn bucket_path(&self, bucket_id: &str) -> PathBuf {
@@ -364,7 +374,7 @@ fn find_position(prompts: &[Prompt], prompt_id: &str) -> Result<f64, StoreError>
 
 /// Write `value` as pretty JSON via write-to-temp-then-rename, so a reader
 /// never observes a partially-written file.
-fn atomic_write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<(), StoreError> {
+pub(crate) fn atomic_write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<(), StoreError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
