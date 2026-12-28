@@ -18,6 +18,27 @@ server component of any kind. Compiles and passes its tests (see
 `SETUP.md`'s "Verification status"); not yet run against a real display
 or walked through end-to-end by hand.
 
+## Keyboard
+
+Everything works without a mouse. `F1` shows this list in the app. On
+macOS, `Cmd` works in place of `Ctrl`, except for quick capture.
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Shift+Space` | Quick capture, from any application |
+| `Ctrl+N` | New prompt |
+| `Ctrl+Shift+N` | New bucket |
+| `Ctrl+↑` / `Ctrl+↓` | Go to the previous / next prompt |
+| `Alt+↑` / `Alt+↓` | Move the prompt up / down |
+| `Ctrl+Shift+C` | Copy the prompt |
+| `Ctrl+Shift+Backspace` | Delete the prompt |
+| `Ctrl+Z` | Undo the delete (outside a text field) |
+| `↑` / `↓` | Go through the buckets (in the bucket list) |
+| `F6` / `Shift+F6` | Next / previous area: buckets, prompts, status bar |
+
+In the capture window, `Ctrl+Enter` saves and `Esc` closes. `Esc` keeps
+the text for the next time, until you save it or quit the app.
+
 ## Development
 
 See [SETUP.md](./SETUP.md) for first-time Linux environment setup
