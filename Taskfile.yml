@@ -16,3 +16,13 @@ tasks:
       vars: [VERSION]
     cmds:
       - ./scripts/bump_version.sh "{{.VERSION}}"
+
+  desktop:install:
+    desc: Add a menu entry for the local release build, so Wayland shows its icon.
+    cmds:
+      - ./scripts/dev_desktop_entry.sh install
+
+  desktop:remove:
+    desc: Remove the menu entry of the local release build.
+    cmds:
+      - ./scripts/dev_desktop_entry.sh remove
