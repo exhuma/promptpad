@@ -10,7 +10,7 @@ const groups: { title: string; shortcuts: [keys: string, action: string][] }[] =
       ["Ctrl+Shift+Space", "Quick capture, from any application"],
       ["Tab / Shift+Tab", "Next / previous area: buckets, prompts, status bar"],
       ["Ctrl+N", "New prompt, also while editing"],
-      ["u or Ctrl+Z", "Undo a delete, move, duplicate or new prompt"],
+      ["u or Ctrl+Z", "Undo deletes, moves, duplicates and new prompts"],
       ["U or Ctrl+Shift+Z", "Redo"],
       ["? or F1", "Show this list"],
     ],
@@ -35,6 +35,7 @@ const groups: { title: string; shortcuts: [keys: string, action: string][] }[] =
       ["↑ ↓ or k j", "Open the previous / next bucket"],
       ["Enter, → or l", "Go to the prompts"],
       ["n", "New bucket"],
+      ["x or Del", "Delete the bucket and its prompts"],
     ],
   },
   {

@@ -98,6 +98,41 @@ impl WorkspaceStore {
         Ok(buckets)
     }
 
+    /// Archives a bucket with everything in it. `restore_bucket` reverses
+    /// it. The bucket also stops being the quick-capture target: a prompt
+    /// captured into it would never be seen.
+    pub fn archive_bucket(&self, bucket_id: &str) -> Result<(), StoreError> {
+        self.set_bucket_archived(bucket_id, true)?;
+
+        let mut meta = self.load_workspace_meta()?;
+        if meta.last_active_bucket_id.as_deref() == Some(bucket_id) {
+            meta.last_active_bucket_id = None;
+            atomic_write_json(&self.workspace_meta_path(), &meta)?;
+        }
+
+        self.append_event(PromptEvent::BucketArchived {
+            id: new_id(),
+            bucket_id: bucket_id.to_string(),
+            at: Utc::now(),
+        })
+    }
+
+    pub fn restore_bucket(&self, bucket_id: &str) -> Result<(), StoreError> {
+        self.set_bucket_archived(bucket_id, false)?;
+
+        self.append_event(PromptEvent::BucketRestored {
+            id: new_id(),
+            bucket_id: bucket_id.to_string(),
+            at: Utc::now(),
+        })
+    }
+
+    fn set_bucket_archived(&self, bucket_id: &str, archived: bool) -> Result<(), StoreError> {
+        let mut file = self.load_bucket_file(bucket_id)?;
+        file.bucket.archived = archived;
+        self.save_bucket_file(&file)
+    }
+
     pub fn create_prompt(&self, bucket_id: &str, text: String) -> Result<Prompt, StoreError> {
         let mut file = self.load_bucket_file(bucket_id)?;
         let positions: Vec<f64> = file.prompts.iter().map(|p| p.position).collect();

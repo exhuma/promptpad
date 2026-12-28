@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import BucketList from "./components/BucketList.vue";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
 import PromptList from "./components/PromptList.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
 import StatusBar from "./components/StatusBar.vue";
 import { focusSettled, isTextField, useFocusAreas, type Area } from "./composables/useFocusAreas";
 import { useWorkspace } from "./composables/useWorkspace";
-import type { Prompt } from "./types/domain";
+import type { Bucket, Prompt } from "./types/domain";
 
 const {
   buckets,
@@ -18,6 +19,7 @@ const {
   initWorkspace,
   selectBucket,
   createBucket,
+  deleteBucket,
   createPrompt,
   currentText,
   setText,
@@ -33,10 +35,13 @@ const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
 const promptList = ref<InstanceType<typeof PromptList> | null>(null);
 const shortcutsDialog = ref<InstanceType<typeof ShortcutsDialog> | null>(null);
 
-const { area, isEditing, focusNextStop } = useFocusAreas(
-  focusArea,
-  () => shortcutsDialog.value?.isOpen() ?? false,
-);
+const deleteDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null);
+
+function isDialogOpen(): boolean {
+  return Boolean(shortcutsDialog.value?.isOpen() || deleteDialog.value?.isOpen());
+}
+
+const { area, isEditing, focusNextStop } = useFocusAreas(focusArea, isDialogOpen);
 
 const currentPrompts = computed<Prompt[] | undefined>(() =>
   selectedBucketId.value ? promptsByBucket[selectedBucketId.value] : undefined,
@@ -52,6 +57,25 @@ async function onCreateBucket(name: string) {
   await nextTick();
   // Unless the user already went elsewhere, go on from the new bucket.
   if (area.value === "buckets") bucketList.value?.focusPane();
+}
+
+const selectedBucket = computed(() =>
+  buckets.value.find((bucket) => bucket.id === selectedBucketId.value),
+);
+
+const deleteConsequence = computed(() => {
+  const count = currentPrompts.value?.length ?? 0;
+  const what = count === 1 ? "The prompt in it is" : `All ${count} prompts in it are`;
+  return `${what} deleted as well. You can undo this until you quit promptpad.`;
+});
+
+async function onDeleteBucket(bucket: Bucket) {
+  // Prompts that are still loading count as "there may be some".
+  const isEmpty = currentPrompts.value?.length === 0;
+  if (!isEmpty && !(await deleteDialog.value?.ask())) return;
+  await deleteBucket(bucket);
+  await nextTick();
+  focusArea("buckets");
 }
 
 /** Prompts that "new" created and that never had any text. */
@@ -101,9 +125,11 @@ async function onDelete(prompt: Prompt) {
 
 async function onStepHistory(direction: "undo" | "redo") {
   const before = currentPrompts.value ?? [];
-  const promptId = await stepHistory(direction);
+  const step = await stepHistory(direction);
   await nextTick();
-  if (!promptId) return;
+  if (!step) return;
+  const { promptId } = step;
+  if (!promptId) return focusArea("buckets");
   // If the step removed the prompt, go to the one that was above it.
   const above = before[before.findIndex((prompt) => prompt.id === promptId) - 1];
   promptList.value?.focusCard(indexOf(promptId) === -1 ? (above?.id ?? null) : promptId);
@@ -149,7 +175,7 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented || shortcutsDialog.value?.isOpen()) return;
+  if (event.defaultPrevented || isDialogOpen()) return;
   // Should the focus ever get lost, any key brings it back.
   if (document.activeElement === document.body) focusArea(area.value);
   const action = actionFor(event);
@@ -176,6 +202,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         :selected-bucket-id="selectedBucketId"
         @select="selectBucket"
         @create="onCreateBucket"
+        @delete="onDeleteBucket"
         @to-prompts="focusArea('prompts')"
       />
       <PromptList
@@ -206,6 +233,12 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
       @show-shortcuts="shortcutsDialog?.open()"
     />
     <ShortcutsDialog ref="shortcutsDialog" />
+    <ConfirmDialog
+      ref="deleteDialog"
+      :question="`Delete “${selectedBucket?.name}”?`"
+      :consequence="deleteConsequence"
+      action="Delete bucket"
+    />
   </div>
 </template>
 

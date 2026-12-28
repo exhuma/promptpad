@@ -48,6 +48,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::bucket_commands::create_bucket,
             commands::bucket_commands::list_buckets,
+            commands::bucket_commands::archive_bucket,
+            commands::bucket_commands::restore_bucket,
             commands::prompt_commands::create_prompt,
             commands::prompt_commands::list_prompts,
             commands::prompt_commands::edit_prompt,

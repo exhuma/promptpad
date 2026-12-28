@@ -33,8 +33,8 @@ pub struct Bucket {
     pub id: String,
     pub name: String,
     pub created_at: DateTime<Utc>,
-    /// Present for forward schema compatibility; always `false` this
-    /// slice — no archive/delete UI or commands exist yet to set it.
+    /// Set when the user deletes the bucket. Its prompts are left as they
+    /// are, so restoring the bucket brings back exactly what was in it.
     pub archived: bool,
 }
 
@@ -50,8 +50,7 @@ pub struct Prompt {
     /// Fractional index driving drag-order; see `position.rs`. Not a
     /// priority field — purely a sort key.
     pub position: f64,
-    /// Present for forward schema compatibility; always `false` this
-    /// slice, same as `Bucket::archived`.
+    /// Set when the user deletes the prompt; the data stays on disk.
     pub archived: bool,
 }
 
@@ -101,6 +100,16 @@ pub enum PromptEvent {
     PromptRestored {
         id: String,
         prompt_id: String,
+        at: DateTime<Utc>,
+    },
+    BucketArchived {
+        id: String,
+        bucket_id: String,
+        at: DateTime<Utc>,
+    },
+    BucketRestored {
+        id: String,
+        bucket_id: String,
         at: DateTime<Utc>,
     },
     // Modeled now for forward-compatibility with the full spec's event

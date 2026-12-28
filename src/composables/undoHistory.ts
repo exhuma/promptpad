@@ -4,7 +4,8 @@ export interface UndoStep {
   /** What was done, for the status bar, e.g. `delete “Fix the login”`. */
   label: string;
   bucketId: string;
-  promptId: string;
+  /** Null if the step is about the bucket itself. */
+  promptId: string | null;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
 }

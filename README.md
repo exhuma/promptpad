@@ -36,7 +36,7 @@ shows this list in the app.
 | `Ctrl+Shift+Space` | Quick capture, from any application |
 | `Tab` / `Shift+Tab` | Next / previous area: buckets, prompts, status bar |
 | `Ctrl+N` | New prompt, also while editing |
-| `u` or `Ctrl+Z` | Undo a delete, move, duplicate or new prompt |
+| `u` or `Ctrl+Z` | Undo deletes, moves, duplicates and new prompts |
 | `U` or `Ctrl+Shift+Z` | Redo |
 | `?` or `F1` | Show the shortcuts |
 | **Prompts** | |
@@ -53,6 +53,7 @@ shows this list in the app.
 | `↑` `↓` or `k` `j` | Open the previous / next bucket |
 | `Enter`, `→` or `l` | Go to the prompts |
 | `n` | New bucket |
+| `x` or `Del` | Delete the bucket and its prompts |
 | **While editing** | |
 | `Esc` or `Ctrl+Enter` | Stop editing |
 | `Ctrl+Z` | Undo typing |

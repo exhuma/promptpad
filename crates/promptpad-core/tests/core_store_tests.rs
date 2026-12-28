@@ -247,3 +247,41 @@ fn a_malformed_bucket_file_surfaces_a_store_error_not_a_panic() {
 
     assert!(matches!(result, Err(StoreError::Serde(_))));
 }
+
+/// Ensure a deleted bucket comes back with its prompts when it is restored,
+/// and without the ones that were deleted before.
+#[test]
+fn restore_bucket_brings_back_its_prompts() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    store.create_prompt(&bucket.id, "keep me".to_string()).unwrap();
+    let gone = store.create_prompt(&bucket.id, "gone before".to_string()).unwrap();
+    store.archive_prompt(&bucket.id, &gone.id).unwrap();
+
+    store.archive_bucket(&bucket.id).unwrap();
+    assert!(store.list_buckets().unwrap().is_empty());
+    store.restore_bucket(&bucket.id).unwrap();
+
+    assert_eq!(store.list_buckets().unwrap()[0].id, bucket.id);
+    let prompts = store.list_prompts(&bucket.id).unwrap();
+    let texts: Vec<&str> = prompts.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(texts, vec!["keep me"]);
+}
+
+/// Ensure quick capture stops going to a bucket once it is deleted, and only
+/// then.
+#[test]
+fn archive_bucket_clears_it_as_the_capture_target() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let target = store.create_bucket("Target".to_string()).unwrap();
+    let other = store.create_bucket("Other".to_string()).unwrap();
+    store.set_last_active_bucket(&target.id).unwrap();
+
+    store.archive_bucket(&other.id).unwrap();
+    assert_eq!(store.get_last_active_bucket().unwrap(), Some(target.id.clone()));
+
+    store.archive_bucket(&target.id).unwrap();
+    assert_eq!(store.get_last_active_bucket().unwrap(), None);
+}

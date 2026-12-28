@@ -16,6 +16,8 @@ const emit = defineEmits<{
   select: [bucketId: string];
   /** User confirmed a new bucket's name. */
   create: [name: string];
+  /** User wants the selected bucket gone, with everything in it. */
+  delete: [bucket: Bucket];
   /** User wants to go on to the prompts of the selected bucket. */
   toPrompts: [];
 }>();
@@ -34,6 +36,11 @@ function startCreating() {
 }
 
 defineExpose({ focusPane, startCreating });
+
+function deleteSelected() {
+  const bucket = props.buckets.find((candidate) => candidate.id === props.selectedBucketId);
+  if (bucket) emit("delete", bucket);
+}
 
 async function goTo(index: number) {
   const bucket = props.buckets[index];
@@ -66,6 +73,9 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
       return () => emit("toPrompts");
     case "n":
       return startCreating;
+    case "x":
+    case "delete":
+      return deleteSelected;
     default:
       return null;
   }
@@ -75,7 +85,8 @@ function onKeydown(event: KeyboardEvent) {
   const action = actionFor(event);
   if (!action) return;
   event.preventDefault();
-  void action();
+  // A held key goes through the list, but must not delete it.
+  if (!event.repeat || event.key.startsWith("Arrow") || "jk".includes(event.key)) void action();
 }
 </script>
 
@@ -107,6 +118,15 @@ function onKeydown(event: KeyboardEvent) {
       @create="(name) => emit('create', name)"
       @cancel="focusPane"
     />
+    <button
+      class="bucket-list__delete"
+      title="Delete the selected bucket (x in the bucket list)"
+      tabindex="-1"
+      :disabled="!selectedBucketId"
+      @click="deleteSelected"
+    >
+      Delete bucket
+    </button>
   </nav>
 </template>
 
@@ -147,6 +167,26 @@ function onKeydown(event: KeyboardEvent) {
 
 .bucket-list__item:hover {
   background: var(--color-surface-hover);
+}
+
+.bucket-list__delete {
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bucket-list__delete:hover:enabled {
+  color: var(--color-danger);
+}
+
+.bucket-list__delete:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .bucket-list__item--active {

@@ -63,6 +63,45 @@ function restore(bucketId: string, promptId: string) {
   return invoke<void>("restore_prompt", { bucketId, promptId });
 }
 
+/** Archives a bucket. If it was open, the one that takes its place in the
+ * list opens instead. */
+async function archiveBucket(bucketId: string) {
+  const index = buckets.value.findIndex((bucket) => bucket.id === bucketId);
+  await invoke("archive_bucket", { bucketId });
+  await refreshBuckets();
+  if (selectedBucketId.value !== bucketId) return;
+
+  const next = buckets.value[index] ?? buckets.value[index - 1];
+  if (next) await selectBucket(next.id);
+  else selectedBucketId.value = null;
+}
+
+async function restoreBucket(bucketId: string) {
+  await invoke("restore_bucket", { bucketId });
+  await refreshBuckets();
+}
+
+/** "Delete" for the user, with everything in it; the data is only
+ * archived. */
+async function deleteBucket(bucket: Bucket): Promise<void> {
+  const prompts = promptsByBucket[bucket.id] ?? [];
+  const saved = await Promise.all(prompts.map((prompt) => autosave.flush(prompt.id)));
+  // The status bar already reports a failed save; keep the bucket then.
+  if (saved.includes(false)) return;
+
+  await attempt("Could not delete the bucket", async () => {
+    await archiveBucket(bucket.id);
+    history.record({
+      label: `delete bucket “${bucket.name}”`,
+      bucketId: bucket.id,
+      promptId: null,
+      undo: () => restoreBucket(bucket.id),
+      redo: () => archiveBucket(bucket.id),
+    });
+    notify(`Deleted bucket “${bucket.name}”`);
+  });
+}
+
 /** Creates a prompt at the end of the bucket or, as a duplicate, right
  * below `original`. Resolves to its id, or null if that failed. */
 async function createPrompt(original?: Prompt): Promise<string | null> {
@@ -156,8 +195,8 @@ async function movePrompt(
 }
 
 /** Undoes or redoes one step and shows the bucket it happened in. Resolves
- * to the id of the prompt concerned, or null if nothing was done. */
-async function stepHistory(direction: "undo" | "redo"): Promise<string | null> {
+ * to that step, or null if nothing was done. */
+async function stepHistory(direction: "undo" | "redo"): Promise<UndoStep | null> {
   let step: UndoStep | null = null;
   await attempt(`Could not ${direction}`, async () => {
     step = await history[direction]();
@@ -166,8 +205,10 @@ async function stepHistory(direction: "undo" | "redo"): Promise<string | null> {
   const finished = step as UndoStep | null;
   if (!finished) return null;
   notify(`${direction === "undo" ? "Undone" : "Redone"}: ${finished.label}`);
-  await selectBucket(finished.bucketId);
-  return finished.promptId;
+  // Redoing the delete of a bucket leaves nothing to show.
+  const exists = buckets.value.some((bucket) => bucket.id === finished.bucketId);
+  if (exists) await selectBucket(finished.bucketId);
+  return finished;
 }
 
 /** Idempotent — safe to call from every component that mounts, only the
@@ -211,6 +252,7 @@ export function useWorkspace() {
     initWorkspace,
     selectBucket,
     createBucket,
+    deleteBucket,
     createPrompt,
     deletePrompt,
     discardPrompt,
