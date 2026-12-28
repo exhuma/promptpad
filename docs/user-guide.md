@@ -113,6 +113,10 @@ another folder depends on what is in it:
 You can put the folder on a disk that is not always connected. If it is missing
 when promptpad starts, promptpad says so and lets you try again.
 
+A later version of promptpad may store the data in another format. An older
+version then refuses to open it, because it could lose something when saving.
+Install the newer version again in this case.
+
 > **Warning:** If the folder is synchronised between computers, only run
 > promptpad on one of them at a time. Otherwise, one computer may overwrite the
 > changes of the other.

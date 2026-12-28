@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-defineProps<{ path: string }>();
+defineProps<{ path: string; /** Why the folder can't be used. */ problem: string }>();
 
 const emit = defineEmits<{ retry: []; choose: [] }>();
 
@@ -11,9 +11,9 @@ defineExpose({ focusPane: () => retryButton.value?.focus() });
 
 <template>
   <section class="missing" data-area="prompts" aria-labelledby="missing-title">
-    <h2 id="missing-title" class="missing__title">Your storage folder is not available</h2>
+    <h2 id="missing-title" class="missing__title">Your storage folder can't be opened</h2>
     <code class="missing__path">{{ path }}</code>
-    <p>If it is on another disk or a network drive, connect that and try again.</p>
+    <p>{{ problem }}</p>
     <div class="missing__buttons">
       <button ref="retryButton" class="missing__button" @click="emit('retry')">Try again</button>
       <button class="missing__button" @click="emit('choose')">Choose another folder…</button>

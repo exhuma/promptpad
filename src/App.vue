@@ -163,7 +163,7 @@ async function onReopenWorkspace() {
   focusArea("prompts");
 }
 
-/** For the view that replaces the lists while the folder is missing. */
+/** For the view that replaces the lists while the folder can't be used. */
 async function onReplaceFolder() {
   await attempt("The folder was not changed", async () => {
     const result = await changeFolder();
@@ -211,7 +211,7 @@ useMenu(
     if (command === "quit-app" || !isDialogOpen()) void menuActions[command]();
   },
   () => {
-    const isReady = settings.value?.isWorkspaceOpen ?? false;
+    const isReady = settings.value !== null && !settings.value.workspaceProblem;
     const hasPrompt = Boolean(currentPrompts.value?.length);
     return {
       "new-prompt": isReady,
@@ -283,9 +283,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 <template>
   <div class="app">
     <WorkspaceMissing
-      v-if="settings && !settings.isWorkspaceOpen"
+      v-if="settings?.workspaceProblem"
       ref="missingView"
       :path="settings.workspacePath"
+      :problem="settings.workspaceProblem"
       @retry="onReopenWorkspace"
       @choose="onReplaceFolder"
     />
