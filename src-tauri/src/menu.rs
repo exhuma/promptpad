@@ -11,7 +11,10 @@ use tauri::menu::{
 };
 use tauri::{AppHandle, Emitter, Manager, State, Wry};
 
+use crate::guide_window;
+
 const MENU_COMMAND_EVENT: &str = "menu-command";
+const GUIDE: &str = "guide";
 
 /// The entries that the main window switches on and off.
 pub struct MenuItems(HashMap<&'static str, MenuItem<Wry>>);
@@ -36,7 +39,8 @@ const EDIT: [Entry; 8] = [
     None,
     Some(("delete-bucket", "Delete &Bucket…")),
 ];
-const HELP: [Entry; 2] = [
+const HELP: [Entry; 3] = [
+    Some((GUIDE, "User &Guide")),
     Some(("shortcuts", "&Keyboard Shortcuts (?)")),
     None,
 ];
@@ -99,7 +103,9 @@ fn submenu(
 
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id.as_ref();
-    if app.state::<MenuItems>().0.contains_key(id) {
+    if id == GUIDE {
+        guide_window::show(app);
+    } else if app.state::<MenuItems>().0.contains_key(id) {
         let _ = app.emit_to("main", MENU_COMMAND_EVENT, id);
     }
 }

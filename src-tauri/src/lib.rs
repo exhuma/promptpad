@@ -4,6 +4,7 @@
 
 mod capture_window;
 mod commands;
+mod guide_window;
 mod hotkey;
 mod main_window;
 mod menu;
