@@ -64,6 +64,26 @@ function restore(bucketId: string, promptId: string) {
   return invoke<void>("restore_prompt", { bucketId, promptId });
 }
 
+async function applyBucketName(bucketId: string, name: string) {
+  await invoke("rename_bucket", { bucketId, name });
+  await refreshBuckets();
+}
+
+async function renameBucket(bucket: Bucket, name: string): Promise<void> {
+  const { id: bucketId, name: oldName } = bucket;
+  await attempt("Could not rename the bucket", async () => {
+    await applyBucketName(bucketId, name);
+    history.record({
+      label: `rename “${oldName}” to “${name}”`,
+      bucketId,
+      promptId: null,
+      undo: () => applyBucketName(bucketId, oldName),
+      redo: () => applyBucketName(bucketId, name),
+    });
+    notify(`Renamed “${oldName}” to “${name}”`);
+  });
+}
+
 /** Archives a bucket. If it was open, the one that takes its place in the
  * list opens instead. */
 async function archiveBucket(bucketId: string) {
@@ -222,7 +242,7 @@ async function loadWorkspace(): Promise<void> {
   let initial: string | null = null;
   await attempt("Could not open the workspace", async () => {
     await loadSettings();
-    if (!settings.value?.isWorkspaceOpen) return;
+    if (!settings.value || settings.value.workspaceProblem) return;
     await refreshBuckets();
     const remembered = await lastActiveBucket.get();
     initial = remembered ?? buckets.value[0]?.id ?? null;
@@ -232,12 +252,10 @@ async function loadWorkspace(): Promise<void> {
 
 /** Tries again to open a storage folder that was missing. */
 async function reopenWorkspace(): Promise<void> {
-  let isOpen = false;
-  await attempt("Still not available", async () => {
-    await invoke("reopen_workspace");
-    isOpen = true;
-  });
-  if (isOpen) await loadWorkspace();
+  await attempt("Still not available", () => invoke("reopen_workspace"));
+  // Also after a failure, since the reason may be another one now.
+  await loadSettings();
+  if (!settings.value?.workspaceProblem) await loadWorkspace();
 }
 
 /** Lets the user choose another storage folder. Resolves to what happened,
@@ -274,7 +292,7 @@ async function initWorkspace(): Promise<void> {
       );
     });
   });
-  if (settings.value?.isWorkspaceOpen) settings.value.problems.forEach(warn);
+  if (!settings.value?.workspaceProblem) settings.value?.problems.forEach(warn);
 }
 
 export function useWorkspace() {
@@ -294,6 +312,7 @@ export function useWorkspace() {
     changeFolder,
     selectBucket,
     createBucket,
+    renameBucket,
     deleteBucket,
     createPrompt,
     deletePrompt,

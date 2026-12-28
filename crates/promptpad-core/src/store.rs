@@ -8,6 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
+use serde::de::DeserializeOwned;
+use serde::Deserialize;
 
 use crate::events;
 use crate::ids::new_id;
@@ -26,6 +28,11 @@ pub enum StoreError {
     Refused(String),
 }
 
+/// The version of the file format, stored in every file. Raise it for each
+/// change that an older promptpad would damage by saving the file again. It
+/// drops the fields that it doesn't know.
+const SCHEMA_VERSION: u32 = 1;
+
 /// The file that makes a folder a workspace.
 pub(crate) const WORKSPACE_FILE: &str = "workspace.json";
 
@@ -36,14 +43,17 @@ pub struct WorkspaceStore {
 impl WorkspaceStore {
     /// Open (or initialize) a workspace rooted at `root`, creating the
     /// directory structure and `workspace.json` if this is a fresh
-    /// workspace.
+    /// workspace. Refuses one that a newer version has written.
     pub fn open(root: PathBuf) -> Result<Self, StoreError> {
-        fs::create_dir_all(root.join("buckets"))?;
         let store = Self { root };
 
+        if store.workspace_meta_path().exists() {
+            store.load_workspace_meta()?;
+        }
+        fs::create_dir_all(store.root.join("buckets"))?;
         if !store.workspace_meta_path().exists() {
             let meta = WorkspaceMeta {
-                schema_version: 1,
+                schema_version: SCHEMA_VERSION,
                 workspace_id: new_id(),
                 last_active_bucket_id: None,
             };
@@ -74,7 +84,7 @@ impl WorkspaceStore {
             archived: false,
         };
         let file = BucketFile {
-            schema_version: 1,
+            schema_version: SCHEMA_VERSION,
             bucket: bucket.clone(),
             prompts: Vec::new(),
         };
@@ -98,7 +108,7 @@ impl WorkspaceStore {
             if path.extension().and_then(|e| e.to_str()) != Some("json") {
                 continue;
             }
-            let file = load_bucket_file_at(&path)?;
+            let file: BucketFile = load_json(&path)?;
             if !file.bucket.archived {
                 buckets.push(file.bucket);
             }
@@ -106,6 +116,22 @@ impl WorkspaceStore {
 
         buckets.sort_by_key(|b| b.created_at);
         Ok(buckets)
+    }
+
+    pub fn rename_bucket(&self, bucket_id: &str, name: String) -> Result<Bucket, StoreError> {
+        let mut file = self.load_bucket_file(bucket_id)?;
+        let old_name = std::mem::replace(&mut file.bucket.name, name.clone());
+        self.save_bucket_file(&file)?;
+
+        self.append_event(PromptEvent::BucketRenamed {
+            id: new_id(),
+            bucket_id: bucket_id.to_string(),
+            old_name,
+            new_name: name,
+            at: Utc::now(),
+        })?;
+
+        Ok(file.bucket)
     }
 
     /// Archives a bucket with everything in it. `restore_bucket` reverses
@@ -329,12 +355,11 @@ impl WorkspaceStore {
     }
 
     fn load_workspace_meta(&self) -> Result<WorkspaceMeta, StoreError> {
-        let data = fs::read(self.workspace_meta_path())?;
-        Ok(serde_json::from_slice(&data)?)
+        load_json(&self.workspace_meta_path())
     }
 
     fn load_bucket_file(&self, bucket_id: &str) -> Result<BucketFile, StoreError> {
-        load_bucket_file_at(&self.bucket_path(bucket_id))
+        load_json(&self.bucket_path(bucket_id))
     }
 
     fn save_bucket_file(&self, file: &BucketFile) -> Result<(), StoreError> {
@@ -346,8 +371,23 @@ impl WorkspaceStore {
     }
 }
 
-fn load_bucket_file_at(path: &Path) -> Result<BucketFile, StoreError> {
+#[derive(Deserialize)]
+struct FileVersion {
+    schema_version: u32,
+}
+
+/// Loads a workspace file, unless a newer version of promptpad has written
+/// it. The version is read first, because the rest may not fit our types.
+fn load_json<T: DeserializeOwned>(path: &Path) -> Result<T, StoreError> {
     let data = fs::read(path)?;
+    let file: FileVersion = serde_json::from_slice(&data)?;
+    if file.schema_version > SCHEMA_VERSION {
+        return Err(StoreError::Refused(
+            "This data was saved by a newer version of promptpad. \
+             Install that version to open it."
+                .to_string(),
+        ));
+    }
     Ok(serde_json::from_slice(&data)?)
 }
 

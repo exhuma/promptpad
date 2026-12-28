@@ -14,6 +14,7 @@ export type MenuCommand =
   | "copy-prompt"
   | "duplicate-prompt"
   | "delete-prompt"
+  | "rename-bucket"
   | "delete-bucket"
   | "shortcuts";
 

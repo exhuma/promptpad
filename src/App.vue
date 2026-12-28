@@ -28,6 +28,7 @@ const {
   changeFolder,
   selectBucket,
   createBucket,
+  renameBucket,
   deleteBucket,
   createPrompt,
   currentText,
@@ -163,7 +164,7 @@ async function onReopenWorkspace() {
   focusArea("prompts");
 }
 
-/** For the view that replaces the lists while the folder is missing. */
+/** For the view that replaces the lists while the folder can't be used. */
 async function onReplaceFolder() {
   await attempt("The folder was not changed", async () => {
     const result = await changeFolder();
@@ -202,6 +203,7 @@ const menuActions: Record<MenuCommand, () => unknown> = {
   "copy-prompt": () => withPrompt((prompt) => copyPrompt(prompt, currentText(prompt))),
   "duplicate-prompt": () => withPrompt(onDuplicate),
   "delete-prompt": () => withPrompt(onDelete),
+  "rename-bucket": () => bucketList.value?.startRenaming(),
   "delete-bucket": () => selectedBucket.value && onDeleteBucket(selectedBucket.value),
   shortcuts: () => shortcutsDialog.value?.open(),
 };
@@ -211,7 +213,7 @@ useMenu(
     if (command === "quit-app" || !isDialogOpen()) void menuActions[command]();
   },
   () => {
-    const isReady = settings.value?.isWorkspaceOpen ?? false;
+    const isReady = settings.value !== null && !settings.value.workspaceProblem;
     const hasPrompt = Boolean(currentPrompts.value?.length);
     return {
       "new-prompt": isReady,
@@ -221,6 +223,7 @@ useMenu(
       "copy-prompt": hasPrompt,
       "duplicate-prompt": hasPrompt,
       "delete-prompt": hasPrompt,
+      "rename-bucket": Boolean(selectedBucket.value),
       "delete-bucket": Boolean(selectedBucket.value),
     };
   },
@@ -283,9 +286,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 <template>
   <div class="app">
     <WorkspaceMissing
-      v-if="settings && !settings.isWorkspaceOpen"
+      v-if="settings?.workspaceProblem"
       ref="missingView"
       :path="settings.workspacePath"
+      :problem="settings.workspaceProblem"
       @retry="onReopenWorkspace"
       @choose="onReplaceFolder"
     />
@@ -296,6 +300,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         :selected-bucket-id="selectedBucketId"
         @select="selectBucket"
         @create="onCreateBucket"
+        @rename="renameBucket"
         @delete="onDeleteBucket"
         @to-prompts="focusArea('prompts')"
       />

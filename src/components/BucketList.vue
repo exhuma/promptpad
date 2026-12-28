@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue";
 import type { Bucket } from "../types/domain";
-import { isTextField } from "../composables/useFocusAreas";
+import { focusSettled, isTextField } from "../composables/useFocusAreas";
 import BucketCreateButton from "./BucketCreateButton.vue";
+import BucketNameInput from "./BucketNameInput.vue";
 
 const props = defineProps<{
   /** All non-archived buckets, in creation order. */
@@ -16,6 +17,8 @@ const emit = defineEmits<{
   select: [bucketId: string];
   /** User confirmed a new bucket's name. */
   create: [name: string];
+  /** User gave a bucket another name. */
+  rename: [bucket: Bucket, name: string];
   /** User wants the selected bucket gone, with everything in it. */
   delete: [bucket: Bucket];
   /** User wants to go on to the prompts of the selected bucket. */
@@ -23,6 +26,8 @@ const emit = defineEmits<{
 }>();
 
 const listRef = ref<HTMLUListElement | null>(null);
+/** The bucket that shows a text field in place of its name. */
+const renamingId = ref<string | null>(null);
 const createButton = ref<InstanceType<typeof BucketCreateButton> | null>(null);
 
 function focusPane() {
@@ -32,10 +37,23 @@ function focusPane() {
 }
 
 function startCreating() {
-  void createButton.value?.startCreating();
+  createButton.value?.startCreating();
 }
 
-defineExpose({ focusPane, startCreating });
+function startRenaming() {
+  renamingId.value = props.selectedBucketId;
+}
+
+/** Without a new name, the bucket keeps the one it has. */
+async function finishRenaming(bucket: Bucket, name: string) {
+  renamingId.value = null;
+  if (name && name !== bucket.name) emit("rename", bucket, name);
+  // A click may have ended it, and then the focus belongs elsewhere.
+  await focusSettled();
+  if (document.activeElement === document.body) focusPane();
+}
+
+defineExpose({ focusPane, startCreating, startRenaming });
 
 function deleteSelected() {
   const bucket = props.buckets.find((candidate) => candidate.id === props.selectedBucketId);
@@ -73,6 +91,8 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
       return () => emit("toPrompts");
     case "n":
       return startCreating;
+    case "f2":
+      return startRenaming;
     case "x":
     case "delete":
       return deleteSelected;
@@ -104,12 +124,21 @@ function onKeydown(event: KeyboardEvent) {
         :key="bucket.id"
         role="option"
         class="bucket-list__item"
-        :class="{ 'bucket-list__item--active': bucket.id === selectedBucketId }"
+        :class="{
+          'bucket-list__item--active': bucket.id === selectedBucketId,
+          'bucket-list__item--renaming': bucket.id === renamingId,
+        }"
         :aria-selected="bucket.id === selectedBucketId"
-        :tabindex="bucket.id === selectedBucketId ? 0 : -1"
+        :tabindex="bucket.id === selectedBucketId && bucket.id !== renamingId ? 0 : -1"
         @click="emit('select', bucket.id)"
       >
-        {{ bucket.name }}
+        <BucketNameInput
+          v-if="bucket.id === renamingId"
+          :initial-name="bucket.name"
+          @confirm="(name) => finishRenaming(bucket, name)"
+          @cancel="finishRenaming(bucket, '')"
+        />
+        <template v-else>{{ bucket.name }}</template>
       </li>
     </ul>
     <BucketCreateButton
@@ -157,6 +186,10 @@ function onKeydown(event: KeyboardEvent) {
   border-radius: var(--radius-sm);
   color: var(--color-text);
   cursor: pointer;
+}
+
+.bucket-list__item--renaming {
+  padding: 0;
 }
 
 .bucket-list__item:focus {

@@ -285,3 +285,66 @@ fn archive_bucket_clears_it_as_the_capture_target() {
     store.archive_bucket(&target.id).unwrap();
     assert_eq!(store.get_last_active_bucket().unwrap(), None);
 }
+
+/// Ensure a renamed bucket keeps its prompts, and shows the new name after a
+/// restart.
+#[test]
+fn rename_bucket_changes_only_the_name() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Tpyo".to_string()).unwrap();
+    store.create_prompt(&bucket.id, "keep me".to_string()).unwrap();
+
+    store.rename_bucket(&bucket.id, "Typo".to_string()).unwrap();
+
+    let reopened = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let buckets = reopened.list_buckets().unwrap();
+    assert_eq!(buckets.len(), 1);
+    assert_eq!((&buckets[0].id, buckets[0].name.as_str()), (&bucket.id, "Typo"));
+    assert_eq!(reopened.list_prompts(&bucket.id).unwrap()[0].text, "keep me");
+    assert_eq!(event_types(dir.path()).last().unwrap(), "BucketRenamed");
+}
+
+/// Marks a file as written by the next version of the format, with content
+/// that this version can't read, and returns what is in it now.
+fn write_newer_format(path: &Path) -> String {
+    let content = r#"{ "schema_version": 2, "something": "new" }"#;
+    fs::write(path, content).unwrap();
+    content.to_string()
+}
+
+/// Ensure a workspace of a newer version is refused with the reason, and left
+/// as it is.
+#[test]
+fn a_newer_workspace_is_refused_and_not_touched() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("workspace.json");
+    let content = write_newer_format(&path);
+
+    let result = WorkspaceStore::open(dir.path().to_path_buf());
+
+    let Err(StoreError::Refused(reason)) = result else {
+        panic!("the workspace was not refused");
+    };
+    assert!(reason.contains("newer version of promptpad"));
+    assert_eq!(fs::read_to_string(&path).unwrap(), content);
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+/// Ensure a bucket that a newer version saved, while this one is running, is
+/// refused and not overwritten.
+#[test]
+fn a_newer_bucket_is_refused_and_not_touched() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    let path = dir.path().join("buckets").join(format!("{}.json", bucket.id));
+    let content = write_newer_format(&path);
+
+    let listed = store.list_buckets();
+    let created = store.create_prompt(&bucket.id, "too old".to_string());
+
+    assert!(matches!(listed, Err(StoreError::Refused(_))));
+    assert!(matches!(created, Err(StoreError::Refused(_))));
+    assert_eq!(fs::read_to_string(&path).unwrap(), content);
+}

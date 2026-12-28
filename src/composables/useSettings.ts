@@ -8,8 +8,8 @@ export interface Settings {
   captureShortcut: string | null;
   mainWindowShortcut: string | null;
   workspacePath: string;
-  /** False if the storage folder can't be found. */
-  isWorkspaceOpen: boolean;
+  /** Why the storage folder can't be used, or null if it is open. */
+  workspaceProblem: string | null;
   /** What went wrong at startup. */
   problems: string[];
 }

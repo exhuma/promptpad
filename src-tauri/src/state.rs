@@ -10,9 +10,9 @@ pub struct AppState {
     settings: Mutex<Settings>,
     settings_path: PathBuf,
     default_workspace: PathBuf,
-    /// `None` while the storage folder is not available, for example
+    /// The reason instead, while the workspace can't be opened. For example
     /// because it is on a disk that is not mounted.
-    store: Mutex<Option<WorkspaceStore>>,
+    store: Mutex<Result<WorkspaceStore, String>>,
     /// What went wrong at startup, for the UI to show.
     problems: Mutex<Vec<String>>,
 }
@@ -29,12 +29,11 @@ impl AppState {
             settings: Mutex::new(settings),
             settings_path,
             default_workspace: app.path().app_data_dir()?.join("workspace"),
-            store: Mutex::new(None),
+            store: Mutex::new(Err("The storage folder is not open yet".to_string())),
             problems: Mutex::new(problems),
         };
-        if let Err(problem) = state.reopen_workspace() {
-            state.report(vec![problem]);
-        }
+        // The UI shows the reason, see `workspace_problem`.
+        let _ = state.reopen_workspace();
         Ok(state)
     }
 
@@ -63,8 +62,9 @@ impl AppState {
         chosen.unwrap_or_else(|| self.default_workspace.clone())
     }
 
-    pub fn is_workspace_open(&self) -> bool {
-        self.store.lock().unwrap().is_some()
+    /// Why the workspace is not open, or `None` if it is.
+    pub fn workspace_problem(&self) -> Option<String> {
+        self.store.lock().unwrap().as_ref().err().cloned()
     }
 
     /// Runs *action* on the workspace, or fails if that is not available.
@@ -73,7 +73,7 @@ impl AppState {
         action: impl FnOnce(&WorkspaceStore) -> Result<T, StoreError>,
     ) -> Result<T, String> {
         let store = self.store.lock().unwrap();
-        let store = store.as_ref().ok_or("The storage folder is not available")?;
+        let store = store.as_ref().map_err(Clone::clone)?;
         action(store).map_err(|e| e.to_string())
     }
 
@@ -83,12 +83,16 @@ impl AppState {
     pub fn reopen_workspace(&self) -> Result<(), String> {
         let dir = self.workspace_dir();
         let is_chosen = self.settings().workspace_dir.is_some();
-        if is_chosen && !WorkspaceStore::exists(&dir) {
-            return Err(format!("There is no promptpad data in {}", dir.display()));
-        }
-        let opened = WorkspaceStore::open(dir).map_err(|e| e.to_string())?;
-        *self.store.lock().unwrap() = Some(opened);
-        Ok(())
+        let opened = if is_chosen && !WorkspaceStore::exists(&dir) {
+            Err("There is no promptpad data in this folder. If it is on another disk or a \
+                 network drive, connect that and try again."
+                .to_string())
+        } else {
+            WorkspaceStore::open(dir).map_err(|e| e.to_string())
+        };
+        let result = opened.as_ref().map(|_| ()).map_err(Clone::clone);
+        *self.store.lock().unwrap() = opened;
+        result
     }
 
     /// Makes *dir* the workspace. Nothing changes if any step fails.
@@ -96,14 +100,14 @@ impl AppState {
         // Held until the end, so that no prompt is saved to the old folder
         // after it was copied.
         let mut store = self.store.lock().unwrap();
-        let arrival = prepare_folder(store.as_ref().map(WorkspaceStore::root), &dir)
+        let arrival = prepare_folder(store.as_ref().ok().map(WorkspaceStore::root), &dir)
             .map_err(|e| e.to_string())?;
         let opened = WorkspaceStore::open(dir.clone()).map_err(|e| e.to_string())?;
         self.save_settings(Settings {
             workspace_dir: Some(dir),
             ..self.settings()
         })?;
-        *store = Some(opened);
+        *store = Ok(opened);
         Ok(arrival)
     }
 }

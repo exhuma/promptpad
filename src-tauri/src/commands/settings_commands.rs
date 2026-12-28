@@ -14,8 +14,8 @@ pub struct SettingsView {
     capture_shortcut: Option<String>,
     main_window_shortcut: Option<String>,
     workspace_path: String,
-    /// False if the folder can't be found, e.g. on an unmounted disk.
-    is_workspace_open: bool,
+    /// Why the folder can't be used, e.g. because its disk is not mounted.
+    workspace_problem: Option<String>,
     /// What went wrong at startup.
     problems: Vec<String>,
 }
@@ -27,7 +27,7 @@ pub fn get_settings(state: State<AppState>) -> SettingsView {
         capture_shortcut: settings.capture_shortcut,
         main_window_shortcut: settings.main_window_shortcut,
         workspace_path: state.workspace_dir().display().to_string(),
-        is_workspace_open: state.is_workspace_open(),
+        workspace_problem: state.workspace_problem(),
         problems: state.problems(),
     }
 }

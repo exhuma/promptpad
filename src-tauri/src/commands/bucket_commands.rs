@@ -13,6 +13,15 @@ pub fn list_buckets(state: State<AppState>) -> Result<Vec<Bucket>, String> {
     state.with_store(|store| store.list_buckets())
 }
 
+#[tauri::command]
+pub fn rename_bucket(
+    state: State<AppState>,
+    bucket_id: String,
+    name: String,
+) -> Result<Bucket, String> {
+    state.with_store(|store| store.rename_bucket(&bucket_id, name))
+}
+
 /// "Delete" for the user; see `WorkspaceStore::archive_bucket`.
 #[tauri::command]
 pub fn archive_bucket(state: State<AppState>, bucket_id: String) -> Result<(), String> {
