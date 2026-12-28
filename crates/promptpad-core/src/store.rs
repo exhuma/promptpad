@@ -234,9 +234,8 @@ impl WorkspaceStore {
 
     /// Archives a prompt -- it stops appearing in `list_prompts` (which
     /// already filters `!archived`), but the data itself is kept, per the
-    /// project's "persistence instead of deletion" principle. Nothing in
-    /// this slice exposes a way to un-archive or browse archived prompts
-    /// from the UI yet; that's future history/archive-browsing work.
+    /// project's "persistence instead of deletion" principle.
+    /// `restore_prompt` reverses it.
     pub fn archive_prompt(&self, bucket_id: &str, prompt_id: &str) -> Result<(), StoreError> {
         let mut file = self.load_bucket_file(bucket_id)?;
         {
@@ -246,6 +245,20 @@ impl WorkspaceStore {
         self.save_bucket_file(&file)?;
 
         self.append_event(PromptEvent::PromptArchived {
+            id: new_id(),
+            prompt_id: prompt_id.to_string(),
+            at: Utc::now(),
+        })
+    }
+
+    /// Reverses `archive_prompt`: the prompt shows up in `list_prompts`
+    /// again, at the position it had before.
+    pub fn restore_prompt(&self, bucket_id: &str, prompt_id: &str) -> Result<(), StoreError> {
+        let mut file = self.load_bucket_file(bucket_id)?;
+        find_prompt_mut(&mut file.prompts, prompt_id)?.archived = false;
+        self.save_bucket_file(&file)?;
+
+        self.append_event(PromptEvent::PromptRestored {
             id: new_id(),
             prompt_id: prompt_id.to_string(),
             at: Utc::now(),

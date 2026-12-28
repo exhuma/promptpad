@@ -172,6 +172,27 @@ fn archive_prompt_hides_it_without_destroying_the_data() {
     assert!(event_types(dir.path()).contains(&"PromptArchived".to_string()));
 }
 
+/// Ensure an archived prompt returns to its old place in the list when it
+/// is restored.
+#[test]
+fn restore_prompt_brings_it_back_where_it_was() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    for text in ["one", "two", "three"] {
+        store.create_prompt(&bucket.id, text.to_string()).unwrap();
+    }
+    let second = store.list_prompts(&bucket.id).unwrap()[1].id.clone();
+    store.archive_prompt(&bucket.id, &second).unwrap();
+
+    store.restore_prompt(&bucket.id, &second).unwrap();
+
+    let prompts = store.list_prompts(&bucket.id).unwrap();
+    let texts: Vec<&str> = prompts.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(texts, vec!["one", "two", "three"]);
+    assert_eq!(event_types(dir.path()).last().unwrap(), "PromptRestored");
+}
+
 #[test]
 fn copy_prompt_appends_event_without_mutating_the_prompt() {
     let dir = tempdir().unwrap();

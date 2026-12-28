@@ -115,3 +115,21 @@ pub fn archive_prompt(
     let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
     Ok(())
 }
+
+/// Reverses `archive_prompt` -- the backend half of "Undo delete".
+#[tauri::command]
+pub fn restore_prompt(
+    state: State<AppState>,
+    app: AppHandle,
+    bucket_id: String,
+    prompt_id: String,
+) -> Result<(), String> {
+    state
+        .store
+        .lock()
+        .unwrap()
+        .restore_prompt(&bucket_id, &prompt_id)
+        .map_err(|e| e.to_string())?;
+    let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
+    Ok(())
+}

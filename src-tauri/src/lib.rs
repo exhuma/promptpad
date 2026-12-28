@@ -54,6 +54,7 @@ pub fn run() {
             commands::prompt_commands::move_prompt,
             commands::prompt_commands::copy_prompt,
             commands::prompt_commands::archive_prompt,
+            commands::prompt_commands::restore_prompt,
             commands::workspace_commands::get_workspace_path,
             commands::workspace_commands::get_last_active_bucket,
             commands::workspace_commands::set_last_active_bucket,
