@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import BucketList from "./components/BucketList.vue";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
+import PromptList from "./components/PromptList.vue";
+import ShortcutsDialog from "./components/ShortcutsDialog.vue";
+import StatusBar from "./components/StatusBar.vue";
+import { focusSettled, isTextField, useFocusAreas, type Area } from "./composables/useFocusAreas";
+import { useWorkspace } from "./composables/useWorkspace";
+import type { Bucket, Prompt } from "./types/domain";
+
+const {
+  buckets,
+  promptsByBucket,
+  selectedBucketId,
+  workspacePath,
+  saveError,
+  canUndo,
+  initWorkspace,
+  selectBucket,
+  createBucket,
+  deleteBucket,
+  createPrompt,
+  currentText,
+  setText,
+  saveNow,
+  retrySaves,
+  deletePrompt,
+  discardPrompt,
+  stepHistory,
+  movePrompt,
+} = useWorkspace();
+
+const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
+const promptList = ref<InstanceType<typeof PromptList> | null>(null);
+const shortcutsDialog = ref<InstanceType<typeof ShortcutsDialog> | null>(null);
+
+const deleteDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null);
+
+function isDialogOpen(): boolean {
+  return Boolean(shortcutsDialog.value?.isOpen() || deleteDialog.value?.isOpen());
+}
+
+const { area, isEditing, focusNextStop } = useFocusAreas(focusArea, isDialogOpen);
+
+const currentPrompts = computed<Prompt[] | undefined>(() =>
+  selectedBucketId.value ? promptsByBucket[selectedBucketId.value] : undefined,
+);
+
+function focusArea(target: Area) {
+  if (target === "buckets" || !promptList.value) bucketList.value?.focusPane();
+  else promptList.value.focusPane();
+}
+
+async function onCreateBucket(name: string) {
+  await createBucket(name);
+  await nextTick();
+  // Unless the user already went elsewhere, go on from the new bucket.
+  if (area.value === "buckets") bucketList.value?.focusPane();
+}
+
+const selectedBucket = computed(() =>
+  buckets.value.find((bucket) => bucket.id === selectedBucketId.value),
+);
+
+const deleteConsequence = computed(() => {
+  const count = currentPrompts.value?.length ?? 0;
+  const what = count === 1 ? "The prompt in it is" : `All ${count} prompts in it are`;
+  return `${what} deleted as well. You can undo this until you quit promptpad.`;
+});
+
+async function onDeleteBucket(bucket: Bucket) {
+  // Prompts that are still loading count as "there may be some".
+  const isEmpty = currentPrompts.value?.length === 0;
+  if (!isEmpty && !(await deleteDialog.value?.ask())) return;
+  await deleteBucket(bucket);
+  await nextTick();
+  focusArea("buckets");
+}
+
+/** Prompts that "new" created and that never had any text. */
+const untouchedIds = new Set<string>();
+let returnToId: string | null = null;
+
+async function onCreate() {
+  if (!selectedBucketId.value) {
+    bucketList.value?.startCreating();
+    return;
+  }
+  returnToId = promptList.value?.currentId() ?? null;
+  const promptId = await createPrompt();
+  if (!promptId) return;
+  untouchedIds.add(promptId);
+  await nextTick();
+  promptList.value?.editText(promptId);
+}
+
+async function onDuplicate(prompt: Prompt) {
+  const promptId = await createPrompt(prompt);
+  await nextTick();
+  if (promptId) promptList.value?.editText(promptId);
+}
+
+/** A new prompt that is left empty goes away again. */
+async function onLeaveText(prompt: Prompt) {
+  if (!untouchedIds.delete(prompt.id) || currentText(prompt).trim()) return;
+  await focusSettled();
+  const wasLeftWithEscape = promptList.value?.currentId() === prompt.id;
+  await discardPrompt(prompt);
+  await nextTick();
+  if (wasLeftWithEscape) promptList.value?.focusCard(returnToId);
+}
+
+function indexOf(promptId: string): number {
+  return currentPrompts.value?.findIndex((prompt) => prompt.id === promptId) ?? -1;
+}
+
+async function onDelete(prompt: Prompt) {
+  const index = indexOf(prompt.id);
+  if (!(await deletePrompt(prompt))) return;
+  await nextTick();
+  const neighbor = currentPrompts.value?.[index] ?? currentPrompts.value?.[index - 1];
+  promptList.value?.focusCard(neighbor?.id ?? null);
+}
+
+async function onStepHistory(direction: "undo" | "redo") {
+  const before = currentPrompts.value ?? [];
+  const step = await stepHistory(direction);
+  await nextTick();
+  if (!step) return;
+  const { promptId } = step;
+  if (!promptId) return focusArea("buckets");
+  // If the step removed the prompt, go to the one that was above it.
+  const above = before[before.findIndex((prompt) => prompt.id === promptId) - 1];
+  promptList.value?.focusCard(indexOf(promptId) === -1 ? (above?.id ?? null) : promptId);
+}
+
+async function onRetrySave() {
+  await retrySaves();
+  await nextTick();
+  if (!saveError.value) focusArea("prompts");
+}
+
+let isMoving = false;
+async function onMove(promptId: string, beforeId: string | null, afterId: string | null) {
+  // A held key repeats faster than the list reloads.
+  if (isMoving) return;
+  isMoving = true;
+  const focused = document.activeElement;
+  await movePrompt(promptId, beforeId, afterId);
+  await nextTick();
+  isMoving = false;
+  // Reordering the DOM drops the focus of the element that moved.
+  if (focused instanceof HTMLElement && focused.isConnected) {
+    focused.focus();
+    focused.scrollIntoView({ block: "nearest" });
+  }
+}
+
+/** The action for a window-wide key, or null if the key is not one. */
+function actionFor(event: KeyboardEvent): (() => unknown) | null {
+  const key = event.key.toLowerCase();
+  const ctrl = event.ctrlKey || event.metaKey;
+
+  if (key === "f1") return () => shortcutsDialog.value?.open();
+  // WebKitGTK calls Shift+Tab "Unidentified"; the key code is right.
+  if (event.code === "Tab" && !ctrl && !event.altKey) return () => focusNextStop(event.shiftKey ? -1 : 1);
+  if (key === "n" && ctrl && !event.shiftKey) return onCreate;
+  // Everything else belongs to the text while there is one being edited.
+  if (isTextField(event.target) || event.altKey) return null;
+
+  if (key === (ctrl ? "z" : "u")) return () => onStepHistory(event.shiftKey ? "redo" : "undo");
+  if (key === "?" && !ctrl) return () => shortcutsDialog.value?.open();
+  return null;
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented || isDialogOpen()) return;
+  // Should the focus ever get lost, any key brings it back.
+  if (document.activeElement === document.body) focusArea(area.value);
+  const action = actionFor(event);
+  if (!action) return;
+  event.preventDefault();
+  if (!event.repeat || event.code === "Tab") void action();
+}
+
+onMounted(async () => {
+  window.addEventListener("keydown", onKeydown);
+  await initWorkspace();
+  await nextTick();
+  if (document.activeElement === document.body) focusArea("prompts");
+});
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+</script>
+
+<template>
+  <div class="app">
+    <div class="app__main">
+      <BucketList
+        ref="bucketList"
+        :buckets="buckets"
+        :selected-bucket-id="selectedBucketId"
+        @select="selectBucket"
+        @create="onCreateBucket"
+        @delete="onDeleteBucket"
+        @to-prompts="focusArea('prompts')"
+      />
+      <PromptList
+        v-if="selectedBucketId"
+        ref="promptList"
+        :key="selectedBucketId"
+        :prompts="currentPrompts"
+        :text-of="currentText"
+        @create="onCreate"
+        @duplicate="onDuplicate"
+        @edit="setText"
+        @save="(prompt) => saveNow(prompt.id)"
+        @leave-text="onLeaveText"
+        @delete="onDelete"
+        @move="onMove"
+        @to-buckets="focusArea('buckets')"
+      />
+      <p v-else class="app__empty">Create a bucket to get started: press n.</p>
+    </div>
+    <StatusBar
+      :is-editing="isEditing"
+      :area="area"
+      :workspace-path="workspacePath"
+      :save-error="saveError"
+      :can-undo="canUndo"
+      @retry-save="onRetrySave"
+      @undo="onStepHistory('undo')"
+      @show-shortcuts="shortcutsDialog?.open()"
+    />
+    <ShortcutsDialog ref="shortcutsDialog" />
+    <ConfirmDialog
+      ref="deleteDialog"
+      :question="`Delete “${selectedBucket?.name}”?`"
+      :consequence="deleteConsequence"
+      action="Delete bucket"
+    />
+  </div>
+</template>
+
+<style scoped>
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app__main {
+  display: flex;
+  flex: 1;
+  /* Without this, flex children with their own scroll areas (PromptList)
+     would grow instead of scrolling internally. */
+  min-height: 0;
+}
+
+.app__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+}
+</style>

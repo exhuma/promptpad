@@ -1,0 +1,262 @@
+import { ref, reactive } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { Bucket, Prompt } from "../types/domain";
+import { promptTitle } from "../promptTitle";
+import { createAutosave } from "./autosave";
+import { createUndoHistory, type UndoStep } from "./undoHistory";
+import { neighborsAt } from "./useDragReorder";
+import { useLastActiveBucket } from "./useLastActiveBucket";
+import { useStatus } from "./useStatus";
+
+// Module-level singleton, per Quartermaster's Vue state-management rule
+// (no Pinia/Vuex): a ref/reactive defined at module scope, returned from
+// a use* function, shared by every component in the main window.
+const buckets = ref<Bucket[]>([]);
+const promptsByBucket = reactive<Record<string, Prompt[]>>({});
+const selectedBucketId = ref<string | null>(null);
+const workspacePath = ref<string | null>(null);
+let initialized = false;
+
+const history = createUndoHistory();
+const lastActiveBucket = useLastActiveBucket();
+const { attempt, notify, reportError } = useStatus();
+
+const autosave = createAutosave(async (bucketId, promptId, text) => {
+  const saved = await invoke<Prompt>("edit_prompt", { bucketId, promptId, text });
+  promptsByBucket[bucketId] = (promptsByBucket[bucketId] ?? []).map((prompt) =>
+    prompt.id === promptId ? saved : prompt,
+  );
+});
+
+async function refreshBuckets() {
+  buckets.value = await invoke<Bucket[]>("list_buckets");
+}
+
+async function refreshPrompts(bucketId: string) {
+  promptsByBucket[bucketId] = await invoke<Prompt[]>("list_prompts", { bucketId });
+}
+
+async function selectBucket(bucketId: string): Promise<void> {
+  selectedBucketId.value = bucketId;
+  await attempt("Could not open the bucket", async () => {
+    await refreshPrompts(bucketId);
+    // Going quickly through the buckets must not leave an older one behind.
+    if (selectedBucketId.value === bucketId) await lastActiveBucket.set(bucketId);
+  });
+}
+
+async function createBucket(name: string): Promise<void> {
+  let created: Bucket | undefined;
+  await attempt("Could not create the bucket", async () => {
+    created = await invoke<Bucket>("create_bucket", { name });
+    await refreshBuckets();
+  });
+  if (created) await selectBucket(created.id);
+}
+
+function archive(bucketId: string, promptId: string) {
+  return invoke<void>("archive_prompt", { bucketId, promptId });
+}
+
+function restore(bucketId: string, promptId: string) {
+  return invoke<void>("restore_prompt", { bucketId, promptId });
+}
+
+/** Archives a bucket. If it was open, the one that takes its place in the
+ * list opens instead. */
+async function archiveBucket(bucketId: string) {
+  const index = buckets.value.findIndex((bucket) => bucket.id === bucketId);
+  await invoke("archive_bucket", { bucketId });
+  await refreshBuckets();
+  if (selectedBucketId.value !== bucketId) return;
+
+  const next = buckets.value[index] ?? buckets.value[index - 1];
+  if (next) await selectBucket(next.id);
+  else selectedBucketId.value = null;
+}
+
+async function restoreBucket(bucketId: string) {
+  await invoke("restore_bucket", { bucketId });
+  await refreshBuckets();
+}
+
+/** "Delete" for the user, with everything in it; the data is only
+ * archived. */
+async function deleteBucket(bucket: Bucket): Promise<void> {
+  const prompts = promptsByBucket[bucket.id] ?? [];
+  const saved = await Promise.all(prompts.map((prompt) => autosave.flush(prompt.id)));
+  // The status bar already reports a failed save; keep the bucket then.
+  if (saved.includes(false)) return;
+
+  await attempt("Could not delete the bucket", async () => {
+    await archiveBucket(bucket.id);
+    history.record({
+      label: `delete bucket “${bucket.name}”`,
+      bucketId: bucket.id,
+      promptId: null,
+      undo: () => restoreBucket(bucket.id),
+      redo: () => archiveBucket(bucket.id),
+    });
+    notify(`Deleted bucket “${bucket.name}”`);
+  });
+}
+
+/** Creates a prompt at the end of the bucket or, as a duplicate, right
+ * below `original`. Resolves to its id, or null if that failed. */
+async function createPrompt(original?: Prompt): Promise<string | null> {
+  const bucketId = selectedBucketId.value;
+  if (!bucketId) return null;
+  const text = original ? autosave.currentText(original) : "";
+  let created: Prompt | undefined;
+
+  await attempt("Could not create the prompt", async () => {
+    created = await invoke<Prompt>("create_prompt", { bucketId, text });
+    const promptId = created.id;
+    history.record({
+      label: original ? `duplicate “${promptTitle(text)}”` : "new prompt",
+      bucketId,
+      promptId,
+      undo: async () => {
+        if (!(await autosave.flush(promptId))) throw "its text is not saved yet";
+        await archive(bucketId, promptId);
+      },
+      redo: () => restore(bucketId, promptId),
+    });
+    if (original) {
+      const prompts = promptsByBucket[bucketId];
+      const below = prompts.findIndex((prompt) => prompt.id === original.id) + 1;
+      const place = neighborsAt(prompts, promptId, below);
+      await invoke("move_prompt", { bucketId, promptId, ...place });
+      notify(`Duplicated “${promptTitle(text)}”`);
+    }
+  });
+  await attempt("Could not reload the prompts", () => refreshPrompts(bucketId));
+  return created?.id ?? null;
+}
+
+/** "Delete" for the user; the data is only archived. Resolves to whether
+ * the prompt is gone. */
+async function deletePrompt(prompt: Prompt): Promise<boolean> {
+  const { id: promptId, bucket_id: bucketId } = prompt;
+  const title = promptTitle(autosave.currentText(prompt));
+  // The status bar already reports a failed save; keep the prompt then.
+  if (!(await autosave.flush(promptId))) return false;
+  return await attempt("Could not delete the prompt", async () => {
+    await archive(bucketId, promptId);
+    history.record({
+      label: `delete “${title}”`,
+      bucketId,
+      promptId,
+      undo: () => restore(bucketId, promptId),
+      redo: () => archive(bucketId, promptId),
+    });
+    notify(`Deleted “${title}”`);
+    await refreshPrompts(bucketId);
+  });
+}
+
+/** Removes a new prompt that was left empty, without a trace in the UI. */
+async function discardPrompt(prompt: Prompt): Promise<void> {
+  await attempt("Could not discard the empty prompt", async () => {
+    if (!(await autosave.flush(prompt.id))) return;
+    await archive(prompt.bucket_id, prompt.id);
+    history.forget(prompt.id);
+    await refreshPrompts(prompt.bucket_id);
+  });
+}
+
+async function movePrompt(
+  promptId: string,
+  beforeId: string | null,
+  afterId: string | null,
+): Promise<void> {
+  const bucketId = selectedBucketId.value;
+  if (!bucketId) return;
+  const oldList = promptsByBucket[bucketId];
+  const oldIndex = oldList.findIndex((prompt) => prompt.id === promptId);
+  const oldPlace = neighborsAt(oldList, promptId, oldIndex);
+  const newPlace = { beforeId, afterId };
+
+  await attempt("Could not move the prompt", async () => {
+    await invoke("move_prompt", { bucketId, promptId, ...newPlace });
+    history.record({
+      label: `move “${promptTitle(autosave.currentText(oldList[oldIndex]))}”`,
+      bucketId,
+      promptId,
+      undo: () => invoke("move_prompt", { bucketId, promptId, ...oldPlace }),
+      redo: () => invoke("move_prompt", { bucketId, promptId, ...newPlace }),
+    });
+    await refreshPrompts(bucketId);
+    const prompts = promptsByBucket[bucketId];
+    const place = prompts.findIndex((prompt) => prompt.id === promptId) + 1;
+    notify(`Moved to ${place} of ${prompts.length}`);
+  });
+}
+
+/** Undoes or redoes one step and shows the bucket it happened in. Resolves
+ * to that step, or null if nothing was done. */
+async function stepHistory(direction: "undo" | "redo"): Promise<UndoStep | null> {
+  let step: UndoStep | null = null;
+  await attempt(`Could not ${direction}`, async () => {
+    step = await history[direction]();
+  });
+  // TypeScript does not see the assignment inside the callback.
+  const finished = step as UndoStep | null;
+  if (!finished) return null;
+  notify(`${direction === "undo" ? "Undone" : "Redone"}: ${finished.label}`);
+  // Redoing the delete of a bucket leaves nothing to show.
+  const exists = buckets.value.some((bucket) => bucket.id === finished.bucketId);
+  if (exists) await selectBucket(finished.bucketId);
+  return finished;
+}
+
+/** Idempotent — safe to call from every component that mounts, only the
+ * first call does anything. */
+async function initWorkspace(): Promise<void> {
+  if (initialized) return;
+  initialized = true;
+
+  let initial: string | null = null;
+  await attempt("Could not open the workspace", async () => {
+    workspacePath.value = await invoke<string>("get_workspace_path");
+    await refreshBuckets();
+
+    // A prompt captured via the global hotkey (or edited/moved/copied
+    // elsewhere) lands here, so an already-open main window stays current
+    // without the user manually reloading.
+    await listen<string>("prompts-changed", (event) => {
+      refreshPrompts(event.payload).catch((err) =>
+        reportError("Could not reload the prompts", err),
+      );
+    });
+
+    const remembered = await lastActiveBucket.get();
+    initial = remembered ?? buckets.value[0]?.id ?? null;
+  });
+  if (initial) await selectBucket(initial);
+}
+
+export function useWorkspace() {
+  return {
+    buckets,
+    promptsByBucket,
+    selectedBucketId,
+    workspacePath,
+    canUndo: history.canUndo,
+    saveError: autosave.saveError,
+    currentText: autosave.currentText,
+    setText: autosave.setText,
+    saveNow: autosave.flush,
+    retrySaves: autosave.retryAll,
+    initWorkspace,
+    selectBucket,
+    createBucket,
+    deleteBucket,
+    createPrompt,
+    deletePrompt,
+    discardPrompt,
+    stepHistory,
+    movePrompt,
+  };
+}

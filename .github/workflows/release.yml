@@ -1,0 +1,113 @@
+name: Release
+
+# Tag-triggered only (v*.*.* matches both plain CalVer tags like v2026.9.29
+# and pre-release ones like v2026.9.29-alpha.1 -- GitHub Actions tag globs
+# treat "*" as matching any characters, dots and hyphens included).
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write # tauri-action creates/updates the GitHub Release
+
+jobs:
+  prepare:
+    name: Version guard and channel derivation
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
+      prerelease: ${{ steps.channel.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check every manifest matches the tag
+        run: ./scripts/check_version_sync.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Derive release channel
+        id: channel
+        run: ./scripts/derive_channel.sh "${GITHUB_REF_NAME#v}"
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            # Pinned (not ubuntu-latest) so bundled AppImages link against
+            # an older, more widely-compatible glibc.
+            os: ubuntu-22.04
+            args: ""
+          - platform: macos
+            os: macos-latest
+            # Universal binary covering both Apple Silicon and Intel.
+            args: "--target universal-apple-darwin"
+          - platform: windows
+            os: windows-latest
+            args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'linux'
+        # Keep in sync with SETUP.md's package list.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config build-essential curl wget file patchelf \
+            libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev \
+            libssl-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Patch tauri.conf.json with a Windows-safe MSI version
+        if: matrix.platform == 'windows'
+        # WiX's legacy MSI ProductVersion is strictly Major.Minor.Build
+        # (Major <= 255, Minor <= 255, Build <= 65535) with no real
+        # pre-release support -- our CalVer major component is a 4-digit
+        # year, which alone violates the Major cap. This patches the
+        # *checkout's* tauri.conf.json only (never committed) --
+        # package.json/Cargo.toml/the committed tauri.conf.json, the
+        # release tag, and every other platform keep the real CalVer
+        # version untouched. See scripts/windows_msi_version.sh.
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          safe="$(./scripts/windows_msi_version.sh "$version")"
+          tmp="$(mktemp)"
+          jq --arg v "$safe" '.version = $v' src-tauri/tauri.conf.json >"$tmp"
+          mv "$tmp" src-tauri/tauri.conf.json
+          echo "Patched src-tauri/tauri.conf.json version: $version -> $safe (Windows MSI build only)"
+
+      - name: Build and publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "promptpad ${{ github.ref_name }}"
+          releaseBody: >-
+            Automated release (${{ needs.prepare.outputs.channel }}
+            channel). See the assets below for the installer for your
+            platform.
+          releaseDraft: false
+          prerelease: ${{ needs.prepare.outputs.prerelease }}
+          args: ${{ matrix.args }}
