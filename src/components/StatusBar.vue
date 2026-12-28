@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Area } from "../composables/useFocusAreas";
+import DataPathButton from "./DataPathButton.vue";
 import { useStatus } from "../composables/useStatus";
 
 const props = defineProps<{
@@ -47,9 +48,6 @@ const shownError = computed(() =>
   <footer class="status-bar" :class="{ 'status-bar--edit': isEditing }" data-area="status">
     <span class="status-bar__mode">{{ isEditing ? "Edit" : "Navigate" }}</span>
     <span class="status-bar__hint" :title="hint">{{ hint }}</span>
-    <span class="status-bar__path" :title="workspacePath ?? undefined">
-      Data stored at: <code>{{ workspacePath ?? "…" }}</code>
-    </span>
     <!-- Both regions always exist: screen readers only announce changes
          inside a live region that was there before the change. -->
     <span role="alert" class="status-bar__error" :title="shownError ?? undefined">{{
@@ -64,6 +62,7 @@ const shownError = computed(() =>
     <button v-if="canUndo" class="status-bar__action" title="Undo (u)" @click="emit('undo')">
       Undo
     </button>
+    <DataPathButton v-if="workspacePath" :path="workspacePath" />
     <button
       class="status-bar__action"
       aria-keyshortcuts="? F1"
@@ -112,7 +111,6 @@ const shownError = computed(() =>
 }
 
 .status-bar__hint,
-.status-bar__path,
 .status-bar__error,
 .status-bar__message {
   min-width: 0;
@@ -121,18 +119,8 @@ const shownError = computed(() =>
 }
 
 .status-bar__hint {
-  flex: 0 1 auto;
-}
-
-.status-bar__path {
-  /* The path only gets the room that the others leave. */
-  flex: 1 1 0;
-  text-align: right;
-  user-select: text;
-}
-
-.status-bar__path code {
-  font-family: var(--font-mono);
+  /* Pushes everything after it to the right. */
+  flex: 1 1 auto;
 }
 
 .status-bar__error {
