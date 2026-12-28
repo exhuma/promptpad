@@ -17,12 +17,15 @@ async function startCreating() {
   inputRef.value?.focus();
 }
 
+/** Also runs on blur, and Chromium fires blur when Enter or Escape removes
+ * the focused input -- hence the guard. */
 function confirm() {
+  if (!isEditing.value) return;
+  isEditing.value = false;
   const trimmed = name.value.trim();
   if (trimmed) {
     emit("create", trimmed);
   }
-  isEditing.value = false;
 }
 
 function cancel() {
