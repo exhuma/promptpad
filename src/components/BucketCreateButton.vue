@@ -8,9 +8,11 @@ const emit = defineEmits<{
 
 const isEditing = ref(false);
 const name = ref("");
+const buttonRef = ref<HTMLButtonElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
 
 async function startCreating() {
+  if (isEditing.value) return;
   isEditing.value = true;
   name.value = "";
   await nextTick();
@@ -28,9 +30,13 @@ function confirm() {
   }
 }
 
-function cancel() {
+async function cancel() {
   isEditing.value = false;
+  await nextTick();
+  buttonRef.value?.focus();
 }
+
+defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.focus() });
 </script>
 
 <template>
@@ -40,12 +46,22 @@ function cancel() {
       ref="inputRef"
       v-model="name"
       class="bucket-create__input"
+      aria-label="Bucket name"
       placeholder="Bucket name"
       @keydown.enter="confirm"
       @keydown.escape="cancel"
       @blur="confirm"
     />
-    <button v-else class="bucket-create__button" @click="startCreating">+ New bucket</button>
+    <button
+      v-else
+      ref="buttonRef"
+      class="bucket-create__button"
+      title="New bucket (Ctrl+Shift+N)"
+      aria-keyshortcuts="Control+Shift+N"
+      @click="startCreating"
+    >
+      + New bucket
+    </button>
   </div>
 </template>
 

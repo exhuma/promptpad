@@ -74,8 +74,8 @@ export function createAutosave(
     }
   }
 
-  function retryAll() {
-    for (const promptId of Object.keys(unsaved)) void flush(promptId);
+  async function retryAll() {
+    await Promise.all(Object.keys(unsaved).map(flush));
   }
 
   return { saveError, currentText, setText, flush, retryAll };

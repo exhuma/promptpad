@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { Prompt } from "../types/domain";
 import { promptTitle } from "../promptTitle";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
@@ -19,8 +19,8 @@ const emit = defineEmits<{
   edit: [text: string];
   /** The user left the text field: save now rather than after the delay. */
   leave: [];
-  /** User confirmed they want this prompt archived (removed from view). */
-  archive: [];
+  /** User wants the prompt gone. No confirmation, since it can be undone. */
+  delete: [];
   dragstart: [event: DragEvent];
   dragover: [event: DragEvent];
   dragleave: [];
@@ -33,21 +33,25 @@ const { copiedPromptId, copyPrompt } = useClipboardCopy();
 const title = computed(() => promptTitle(props.text));
 const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
 
-// A native confirm(), not a custom dialog: this is the one destructive
-// action in an otherwise modal-free UI, and module-ux-principles calls
-// for confirming destructive acts. Archiving is reversible in principle
-// (the data isn't destroyed -- see AGENTS.md), but there's no undo
-// exposed in this slice's UI yet, so a lightweight guard against a
-// misclick is worth the one line.
-function onDeleteClick() {
-  if (window.confirm(`Delete "${title.value}"?`)) {
-    emit("archive");
-  }
+const cardRef = ref<HTMLElement | null>(null);
+const textRef = ref<HTMLTextAreaElement | null>(null);
+
+function reveal(element: HTMLElement | null) {
+  element?.focus();
+  cardRef.value?.scrollIntoView({ block: "nearest" });
 }
+
+defineExpose({
+  focusCard: () => reveal(cardRef.value),
+  focusText: () => reveal(textRef.value),
+});
 </script>
 
 <template>
   <article
+    ref="cardRef"
+    tabindex="-1"
+    :aria-labelledby="`title-${prompt.id}`"
     class="prompt-card"
     :class="{
       'prompt-card--drop-before': dropIndicator === 'before',
@@ -61,22 +65,31 @@ function onDeleteClick() {
     @dragend="emit('dragend')"
   >
     <header class="prompt-card__header">
-      <span class="prompt-card__title">{{ title }}</span>
+      <span :id="`title-${prompt.id}`" class="prompt-card__title">{{ title }}</span>
       <div class="prompt-card__actions">
-        <button class="prompt-card__copy" @click="copyPrompt(prompt, text)">
+        <button
+          class="prompt-card__copy"
+          title="Copy prompt (Ctrl+Shift+C)"
+          aria-keyshortcuts="Control+Shift+C"
+          @click="copyPrompt(prompt, text)"
+        >
           {{ isCopied ? "Copied ✓" : "Copy" }}
         </button>
         <button
           class="prompt-card__delete"
           aria-label="Delete prompt"
-          title="Delete prompt"
-          @click="onDeleteClick"
+          title="Delete prompt (Ctrl+Shift+Backspace)"
+          aria-keyshortcuts="Control+Shift+Backspace"
+          @click="emit('delete')"
         >
           Delete
         </button>
       </div>
     </header>
     <textarea
+      ref="textRef"
+      aria-label="Prompt text"
+      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Control+ArrowUp Control+ArrowDown"
       :value="text"
       class="prompt-card__text"
       rows="3"
@@ -93,6 +106,12 @@ function onDeleteClick() {
   background: var(--color-surface);
   padding: var(--space-3);
   position: relative;
+}
+
+.prompt-card:focus,
+.prompt-card:has(.prompt-card__text:focus) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
 }
 
 .prompt-card--drop-before {
@@ -139,6 +158,11 @@ function onDeleteClick() {
     color var(--transition-fast);
 }
 
+.prompt-card__copy {
+  /* Wide enough for "Copied ✓", so Delete stays put. */
+  min-width: 5.5rem;
+}
+
 .prompt-card__copy:hover {
   background: var(--color-surface-hover);
 }
@@ -150,7 +174,13 @@ function onDeleteClick() {
 }
 
 .prompt-card__text {
+  display: block;
   width: 100%;
+  /* Grow with the text. An engine without field-sizing falls back to the
+     three rows and the resize handle. */
+  field-sizing: content;
+  min-height: 2lh;
+  max-height: 60vh;
   resize: vertical;
   border: none;
   background: transparent;
@@ -160,6 +190,7 @@ function onDeleteClick() {
   padding: 0;
 }
 
+/* The card shows the focus instead, see above. */
 .prompt-card__text:focus {
   outline: none;
 }

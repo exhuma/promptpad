@@ -7,6 +7,13 @@ interface DragState {
   overPosition: "before" | "after" | null;
 }
 
+/** The prompts that `promptId` ends up between when it takes the place
+ * `index`, counted in the list without it. */
+export function neighborsAt(prompts: Prompt[], promptId: string, index: number) {
+  const others = prompts.filter((prompt) => prompt.id !== promptId);
+  return { beforeId: others[index - 1]?.id ?? null, afterId: others[index]?.id ?? null };
+}
+
 /**
  * Headless HTML5 drag-and-drop for a single ordered list of prompts —
  * borrowed native browser behaviour, no DnD library, consistent with Reka
@@ -59,8 +66,7 @@ export function useDragReorder(
     if (targetIndex === -1) return;
 
     const insertIndex = overPosition === "before" ? targetIndex : targetIndex + 1;
-    const beforeId = list[insertIndex - 1]?.id ?? null;
-    const afterId = list[insertIndex]?.id ?? null;
+    const { beforeId, afterId } = neighborsAt(list, draggingId, insertIndex);
 
     onDrop(draggingId, beforeId, afterId);
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useStatus } from "../composables/useStatus";
 
 const props = defineProps<{
@@ -8,14 +8,24 @@ const props = defineProps<{
   workspacePath: string | null;
   /** Why the last autosave failed, while there is unsaved text. */
   saveError: string | null;
+  /** Whether there is a deleted prompt to bring back. */
+  canUndo: boolean;
 }>();
 
 const emit = defineEmits<{
   /** User wants to try the failed autosave again. */
   retrySave: [];
+  /** User wants the last deleted prompt back. */
+  undo: [];
+  showShortcuts: [];
 }>();
 
 const { message, error } = useStatus();
+
+const barRef = ref<HTMLElement | null>(null);
+
+// The first button: "Retry save" or "Undo delete" when there is one.
+defineExpose({ focusPane: () => barRef.value?.querySelector("button")?.focus() });
 
 const shownError = computed(() =>
   props.saveError ? `Not saved, your text is still here: ${props.saveError}` : error.value,
@@ -23,7 +33,7 @@ const shownError = computed(() =>
 </script>
 
 <template>
-  <footer class="status-bar">
+  <footer ref="barRef" class="status-bar">
     <span class="status-bar__path" :title="workspacePath ?? undefined">
       Data stored at: <code>{{ workspacePath ?? "…" }}</code>
     </span>
@@ -38,6 +48,15 @@ const shownError = computed(() =>
     <span role="status" class="status-bar__message" :title="message">{{
       shownError ? "" : message
     }}</span>
+    <button v-if="canUndo" class="status-bar__action" @click="emit('undo')">Undo delete</button>
+    <button
+      class="status-bar__action"
+      aria-keyshortcuts="F1"
+      aria-haspopup="dialog"
+      @click="emit('showShortcuts')"
+    >
+      Shortcuts (F1)
+    </button>
   </footer>
 </template>
 
