@@ -74,9 +74,12 @@ export function createAutosave(
     }
   }
 
-  async function retryAll() {
+  /** Saves everything now, also what failed before. Resolves to whether no
+   * unsaved text is left. */
+  async function flushAll(): Promise<boolean> {
     await Promise.all(Object.keys(unsaved).map(flush));
+    return Object.keys(unsaved).length === 0;
   }
 
-  return { saveError, currentText, setText, flush, retryAll };
+  return { saveError, currentText, setText, flush, flushAll };
 }

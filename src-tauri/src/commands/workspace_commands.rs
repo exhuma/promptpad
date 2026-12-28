@@ -1,27 +1,13 @@
-use promptpad_core::Prompt;
+use promptpad_core::{Prompt, StoreError};
 use tauri::{AppHandle, Emitter, State};
 
-use crate::AppState;
+use crate::state::AppState;
 
 const PROMPTS_CHANGED_EVENT: &str = "prompts-changed";
 
-/// The on-disk path of the workspace folder (see `AGENTS.md`'s on-disk
-/// layout note), for display in the UI -- e.g. a status bar -- so the
-/// user can find their data without knowing Tauri's per-OS app-data
-/// conventions by heart.
-#[tauri::command]
-pub fn get_workspace_path(state: State<AppState>) -> Result<String, String> {
-    Ok(state.store.lock().unwrap().root().display().to_string())
-}
-
 #[tauri::command]
 pub fn get_last_active_bucket(state: State<AppState>) -> Result<Option<String>, String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .get_last_active_bucket()
-        .map_err(|e| e.to_string())
+    state.with_store(|store| store.get_last_active_bucket())
 }
 
 /// Called whenever the main window's bucket selection changes — this is
@@ -30,12 +16,7 @@ pub fn get_last_active_bucket(state: State<AppState>) -> Result<Option<String>, 
 /// had focus" without any separate focus-tracking code.
 #[tauri::command]
 pub fn set_last_active_bucket(state: State<AppState>, bucket_id: String) -> Result<(), String> {
-    state
-        .store
-        .lock()
-        .unwrap()
-        .set_last_active_bucket(&bucket_id)
-        .map_err(|e| e.to_string())
+    state.with_store(|store| store.set_last_active_bucket(&bucket_id))
 }
 
 /// The capture window's one command: create a prompt in the last-active
@@ -43,17 +24,13 @@ pub fn set_last_active_bucket(state: State<AppState>, bucket_id: String) -> Resu
 /// rather than failing silently if no bucket has ever been selected yet.
 #[tauri::command]
 pub fn capture_quick_prompt(state: State<AppState>, app: AppHandle, text: String) -> Result<Prompt, String> {
-    let store = state.store.lock().unwrap();
+    let prompt = state.with_store(|store| {
+        let bucket_id = store.get_last_active_bucket()?.ok_or_else(|| {
+            StoreError::Refused("Create a bucket in the main window first".to_string())
+        })?;
+        store.create_prompt(&bucket_id, text)
+    })?;
 
-    let bucket_id = store
-        .get_last_active_bucket()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Create a bucket in the main window first".to_string())?;
-
-    let prompt = store
-        .create_prompt(&bucket_id, text)
-        .map_err(|e| e.to_string())?;
-
-    let _ = app.emit(PROMPTS_CHANGED_EVENT, &bucket_id);
+    let _ = app.emit(PROMPTS_CHANGED_EVENT, &prompt.bucket_id);
     Ok(prompt)
 }

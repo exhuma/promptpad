@@ -19,6 +19,11 @@ export function useStatus() {
     error.value = `${failure}: ${err}`;
   }
 
+  /** Shows a problem that did not come from something the user just did. */
+  function warn(problem: string) {
+    error.value = problem;
+  }
+
   /** Runs an action and shows its failure in the status bar. Resolves to
    * whether it succeeded. The next success clears an old failure. */
   async function attempt(failure: string, action: () => Promise<void>): Promise<boolean> {
@@ -32,5 +37,5 @@ export function useStatus() {
     }
   }
 
-  return { message, error, notify, reportError, attempt };
+  return { message, error, notify, reportError, warn, attempt };
 }

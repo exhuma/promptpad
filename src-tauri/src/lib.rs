@@ -1,21 +1,18 @@
-//! App assembly: plugins, tray, global hotkey, capture window, and the IPC
-//! command registry. Domain logic lives in `promptpad-core`; everything in
-//! this crate is Tauri wiring around it.
+//! App assembly: plugins, tray, menu, global shortcuts, windows, and the
+//! IPC command registry. Domain logic lives in `promptpad-core`; everything
+//! in this crate is Tauri wiring around it.
 
 mod capture_window;
 mod commands;
 mod hotkey;
 mod main_window;
+mod menu;
+mod state;
 mod tray;
 
-use std::sync::Mutex;
-
-use promptpad_core::WorkspaceStore;
 use tauri::{Manager, WindowEvent};
 
-pub struct AppState {
-    pub store: Mutex<WorkspaceStore>,
-}
+use state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -26,17 +23,15 @@ pub fn run() {
             main_window::show(app);
         }))
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(hotkey::plugin())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            let workspace_root = app.path().app_data_dir()?.join("workspace");
-            let store = WorkspaceStore::open(workspace_root)
-                .expect("failed to open workspace store");
-            app.manage(AppState {
-                store: Mutex::new(store),
-            });
+            let state = AppState::load(app.handle())?;
+            state.report(hotkey::register_all(app.handle(), &state.settings()));
+            app.manage(state);
 
             tray::setup(app.handle())?;
-            hotkey::register(app.handle())?;
+            menu::setup(app.handle())?;
             capture_window::create_hidden(app.handle())?;
 
             Ok(())
@@ -63,10 +58,18 @@ pub fn run() {
             commands::prompt_commands::copy_prompt,
             commands::prompt_commands::archive_prompt,
             commands::prompt_commands::restore_prompt,
-            commands::workspace_commands::get_workspace_path,
             commands::workspace_commands::get_last_active_bucket,
             commands::workspace_commands::set_last_active_bucket,
             commands::workspace_commands::capture_quick_prompt,
+            commands::settings_commands::get_settings,
+            commands::settings_commands::pause_shortcuts,
+            commands::settings_commands::resume_shortcuts,
+            commands::settings_commands::set_shortcut,
+            commands::settings_commands::pick_folder,
+            commands::settings_commands::change_workspace,
+            commands::settings_commands::reopen_workspace,
+            menu::set_menu_state,
+            menu::quit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

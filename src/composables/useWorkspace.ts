@@ -6,6 +6,7 @@ import { promptTitle } from "../promptTitle";
 import { createAutosave } from "./autosave";
 import { createUndoHistory, type UndoStep } from "./undoHistory";
 import { neighborsAt } from "./useDragReorder";
+import { useSettings } from "./useSettings";
 import { useLastActiveBucket } from "./useLastActiveBucket";
 import { useStatus } from "./useStatus";
 
@@ -15,12 +16,12 @@ import { useStatus } from "./useStatus";
 const buckets = ref<Bucket[]>([]);
 const promptsByBucket = reactive<Record<string, Prompt[]>>({});
 const selectedBucketId = ref<string | null>(null);
-const workspacePath = ref<string | null>(null);
 let initialized = false;
 
 const history = createUndoHistory();
 const lastActiveBucket = useLastActiveBucket();
-const { attempt, notify, reportError } = useStatus();
+const { attempt, notify, reportError, warn } = useStatus();
+const { settings, loadSettings } = useSettings();
 
 const autosave = createAutosave(async (bucketId, promptId, text) => {
   const saved = await invoke<Prompt>("edit_prompt", { bucketId, promptId, text });
@@ -98,7 +99,7 @@ async function deleteBucket(bucket: Bucket): Promise<void> {
       undo: () => restoreBucket(bucket.id),
       redo: () => archiveBucket(bucket.id),
     });
-    notify(`Deleted bucket “${bucket.name}”`);
+    notify(`Deleted bucket “${bucket.name}”, u to undo`);
   });
 }
 
@@ -151,7 +152,7 @@ async function deletePrompt(prompt: Prompt): Promise<boolean> {
       undo: () => restore(bucketId, promptId),
       redo: () => archive(bucketId, promptId),
     });
-    notify(`Deleted “${title}”`);
+    notify(`Deleted “${title}”, u to undo`);
     await refreshPrompts(bucketId);
   });
 }
@@ -211,30 +212,69 @@ async function stepHistory(direction: "undo" | "redo"): Promise<UndoStep | null>
   return finished;
 }
 
+/** Shows the workspace that the settings point to, if it is available. */
+async function loadWorkspace(): Promise<void> {
+  history.clear();
+  selectedBucketId.value = null;
+  buckets.value = [];
+  for (const bucketId of Object.keys(promptsByBucket)) delete promptsByBucket[bucketId];
+
+  let initial: string | null = null;
+  await attempt("Could not open the workspace", async () => {
+    await loadSettings();
+    if (!settings.value?.isWorkspaceOpen) return;
+    await refreshBuckets();
+    const remembered = await lastActiveBucket.get();
+    initial = remembered ?? buckets.value[0]?.id ?? null;
+  });
+  if (initial) await selectBucket(initial);
+}
+
+/** Tries again to open a storage folder that was missing. */
+async function reopenWorkspace(): Promise<void> {
+  let isOpen = false;
+  await attempt("Still not available", async () => {
+    await invoke("reopen_workspace");
+    isOpen = true;
+  });
+  if (isOpen) await loadWorkspace();
+}
+
+/** Lets the user choose another storage folder. Resolves to what happened,
+ * or null if they changed their mind. Throws if it failed. */
+async function changeFolder(): Promise<string | null> {
+  const path = await invoke<string | null>("pick_folder");
+  if (!path) return null;
+  if (!(await autosave.flushAll())) throw "some text is not saved yet";
+
+  const oldPath = settings.value?.workspacePath;
+  const arrival = await invoke<"copied" | "opened" | "empty">("change_workspace", { path });
+  await loadWorkspace();
+  return {
+    copied: `Your data was copied to the new folder. The old one is still there as a backup. Once you have seen that everything arrived, you can delete it: ${oldPath}`,
+    opened: `The new folder already contained promptpad data, which you see now. Nothing was copied. Your previous data is still in ${oldPath}`,
+    empty: "promptpad now uses the new folder. It is still empty.",
+  }[arrival];
+}
+
 /** Idempotent — safe to call from every component that mounts, only the
  * first call does anything. */
 async function initWorkspace(): Promise<void> {
   if (initialized) return;
   initialized = true;
 
-  let initial: string | null = null;
-  await attempt("Could not open the workspace", async () => {
-    workspacePath.value = await invoke<string>("get_workspace_path");
-    await refreshBuckets();
-
-    // A prompt captured via the global hotkey (or edited/moved/copied
-    // elsewhere) lands here, so an already-open main window stays current
-    // without the user manually reloading.
+  await loadWorkspace();
+  // A prompt captured via the global hotkey (or edited/moved/copied
+  // elsewhere) lands here, so an already-open main window stays current
+  // without the user manually reloading.
+  await attempt("Could not watch for new prompts", async () => {
     await listen<string>("prompts-changed", (event) => {
       refreshPrompts(event.payload).catch((err) =>
         reportError("Could not reload the prompts", err),
       );
     });
-
-    const remembered = await lastActiveBucket.get();
-    initial = remembered ?? buckets.value[0]?.id ?? null;
   });
-  if (initial) await selectBucket(initial);
+  if (settings.value?.isWorkspaceOpen) settings.value.problems.forEach(warn);
 }
 
 export function useWorkspace() {
@@ -242,14 +282,16 @@ export function useWorkspace() {
     buckets,
     promptsByBucket,
     selectedBucketId,
-    workspacePath,
     canUndo: history.canUndo,
+    canRedo: history.canRedo,
     saveError: autosave.saveError,
     currentText: autosave.currentText,
     setText: autosave.setText,
     saveNow: autosave.flush,
-    retrySaves: autosave.retryAll,
+    saveAll: autosave.flushAll,
     initWorkspace,
+    reopenWorkspace,
+    changeFolder,
     selectBucket,
     createBucket,
     deleteBucket,
