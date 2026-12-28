@@ -4,6 +4,13 @@ import { ref, nextTick } from "vue";
 const emit = defineEmits<{
   /** User confirmed a new bucket's trimmed, non-empty name. */
   create: [name: string];
+  /** User backed out with Escape. */
+  cancel: [];
+}>();
+
+defineProps<{
+  /** Whether Tab reaches the button. With buckets around, "n" does its job. */
+  isTabStop: boolean;
 }>();
 
 const isEditing = ref(false);
@@ -33,7 +40,7 @@ function confirm() {
 async function cancel() {
   isEditing.value = false;
   await nextTick();
-  buttonRef.value?.focus();
+  emit("cancel");
 }
 
 defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.focus() });
@@ -56,8 +63,8 @@ defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.
       v-else
       ref="buttonRef"
       class="bucket-create__button"
-      title="New bucket (Ctrl+Shift+N)"
-      aria-keyshortcuts="Control+Shift+N"
+      title="New bucket (n in the bucket list)"
+      :tabindex="isTabStop ? 0 : -1"
       @click="startCreating"
     >
       + New bucket

@@ -20,24 +20,46 @@ or walked through end-to-end by hand.
 
 ## Keyboard
 
-Everything works without a mouse. `F1` shows this list in the app. On
-macOS, `Cmd` works in place of `Ctrl`, except for quick capture.
+Everything works without a mouse. The app is in one of two modes, shown
+at the left of the status bar by name and colour:
+
+- **Navigate** (green): single keys are commands for the bucket or prompt
+  that has the focus.
+- **Edit** (amber): keys go into the text. `Enter` or a click into a text
+  starts editing, `Esc` stops it. The text is always saved.
+
+On macOS, `Cmd` works in place of `Ctrl`, except for quick capture. `?`
+shows this list in the app.
 
 | Keys | Action |
 |---|---|
 | `Ctrl+Shift+Space` | Quick capture, from any application |
-| `Ctrl+N` | New prompt |
-| `Ctrl+Shift+N` | New bucket |
-| `Ctrl+↑` / `Ctrl+↓` | Go to the previous / next prompt |
-| `Alt+↑` / `Alt+↓` | Move the prompt up / down |
-| `Ctrl+Shift+C` | Copy the prompt |
-| `Ctrl+Shift+Backspace` | Delete the prompt |
-| `Ctrl+Z` | Undo the delete (outside a text field) |
-| `↑` / `↓` | Go through the buckets (in the bucket list) |
-| `F6` / `Shift+F6` | Next / previous area: buckets, prompts, status bar |
+| `Tab` / `Shift+Tab` | Next / previous area: buckets, prompts, status bar |
+| `Ctrl+N` | New prompt, also while editing |
+| `u` or `Ctrl+Z` | Undo a delete, move, duplicate or new prompt |
+| `U` or `Ctrl+Shift+Z` | Redo |
+| `?` or `F1` | Show the shortcuts |
+| **Prompts** | |
+| `↑` `↓` or `k` `j` | Previous / next prompt |
+| `Home` / `End` | First / last prompt |
+| `Enter` | Edit |
+| `c`, `y` or `Ctrl+C` | Copy to the clipboard |
+| `d` | Duplicate, and edit the copy |
+| `n` | New prompt; it goes away again if left empty |
+| `x` or `Del` | Delete |
+| `Alt+↑` `Alt+↓` or `K` `J` | Move the prompt up / down |
+| `←` or `h` | Go to the buckets |
+| **Buckets** | |
+| `↑` `↓` or `k` `j` | Open the previous / next bucket |
+| `Enter`, `→` or `l` | Go to the prompts |
+| `n` | New bucket |
+| **While editing** | |
+| `Esc` or `Ctrl+Enter` | Stop editing |
+| `Ctrl+Z` | Undo typing |
 
-In the capture window, `Ctrl+Enter` saves and `Esc` closes. `Esc` keeps
-the text for the next time, until you save it or quit the app.
+The open bucket is also the target of the next quick capture. In the
+capture window, `Ctrl+Enter` saves and `Esc` closes. `Esc` keeps the text
+for the next time, until you save it or quit the app.
 
 ## Development
 
@@ -49,6 +71,11 @@ npm install
 npm run tauri dev       # run the app
 cargo test -p promptpad-core   # run the storage-engine/data-model tests
 ```
+
+Wayland desktops find a window's icon through an installed menu entry.
+`task desktop:install` adds one for the local release build, and
+`task desktop:remove` removes it. Remove it before you install the `.deb`,
+because it would hide the package's own entry.
 
 ## Releasing
 

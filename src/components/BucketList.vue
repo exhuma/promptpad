@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import type { Bucket } from "../types/domain";
+import { isTextField } from "../composables/useFocusAreas";
 import BucketCreateButton from "./BucketCreateButton.vue";
 
-defineProps<{
+const props = defineProps<{
   /** All non-archived buckets, in creation order. */
   buckets: Bucket[];
   /** The currently selected bucket's id, if any. */
@@ -11,50 +12,101 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** User selected a different bucket in the sidebar. */
+  /** User went to a different bucket; it opens at once. */
   select: [bucketId: string];
   /** User confirmed a new bucket's name. */
   create: [name: string];
+  /** User wants to go on to the prompts of the selected bucket. */
+  toPrompts: [];
 }>();
 
 const listRef = ref<HTMLUListElement | null>(null);
 const createButton = ref<InstanceType<typeof BucketCreateButton> | null>(null);
 
-/** Arrow keys walk through the buckets; Tab and Enter work as usual. */
-function onArrow(event: KeyboardEvent, step: 1 | -1) {
-  const items = [...(listRef.value?.querySelectorAll("button") ?? [])];
-  items[items.indexOf(event.target as HTMLButtonElement) + step]?.focus();
-}
-
 function focusPane() {
-  const selected = listRef.value?.querySelector<HTMLElement>("[aria-current]");
+  const selected = listRef.value?.querySelector<HTMLElement>("[aria-selected=true]");
   if (selected) selected.focus();
   else createButton.value?.focus();
 }
 
-defineExpose({ focusPane, startCreating: () => createButton.value?.startCreating() });
+function startCreating() {
+  void createButton.value?.startCreating();
+}
+
+defineExpose({ focusPane, startCreating });
+
+async function goTo(index: number) {
+  const bucket = props.buckets[index];
+  if (!bucket) return;
+  emit("select", bucket.id);
+  await nextTick();
+  focusPane();
+}
+
+function actionFor(event: KeyboardEvent): (() => unknown) | null {
+  if (isTextField(event.target)) return null;
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  const isOption = (event.target as HTMLElement).role === "option";
+  if (event.shiftKey || (!isOption && event.key.toLowerCase() !== "n")) return null;
+  const index = props.buckets.findIndex((bucket) => bucket.id === props.selectedBucketId);
+  switch (event.key.toLowerCase()) {
+    case "arrowdown":
+    case "j":
+      return () => goTo(index + 1);
+    case "arrowup":
+    case "k":
+      return () => goTo(index - 1);
+    case "home":
+      return () => goTo(0);
+    case "end":
+      return () => goTo(props.buckets.length - 1);
+    case "enter":
+    case "arrowright":
+    case "l":
+      return () => emit("toPrompts");
+    case "n":
+      return startCreating;
+    default:
+      return null;
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const action = actionFor(event);
+  if (!action) return;
+  event.preventDefault();
+  void action();
+}
 </script>
 
 <template>
-  <nav class="bucket-list" aria-label="Buckets">
+  <nav class="bucket-list" aria-label="Buckets" data-area="buckets" @keydown="onKeydown">
+    <!-- One Tab stop; the arrow keys go through the buckets. -->
     <ul
       ref="listRef"
       class="bucket-list__items"
-      @keydown.up.exact.prevent="onArrow($event, -1)"
-      @keydown.down.exact.prevent="onArrow($event, 1)"
+      role="listbox"
+      aria-label="Buckets"
     >
-      <li v-for="bucket in buckets" :key="bucket.id">
-        <button
-          class="bucket-list__item"
-          :class="{ 'bucket-list__item--active': bucket.id === selectedBucketId }"
-          :aria-current="bucket.id === selectedBucketId ? 'true' : undefined"
-          @click="emit('select', bucket.id)"
-        >
-          {{ bucket.name }}
-        </button>
+      <li
+        v-for="bucket in buckets"
+        :key="bucket.id"
+        role="option"
+        class="bucket-list__item"
+        :class="{ 'bucket-list__item--active': bucket.id === selectedBucketId }"
+        :aria-selected="bucket.id === selectedBucketId"
+        :tabindex="bucket.id === selectedBucketId ? 0 : -1"
+        @click="emit('select', bucket.id)"
+      >
+        {{ bucket.name }}
       </li>
     </ul>
-    <BucketCreateButton ref="createButton" @create="(name) => emit('create', name)" />
+    <BucketCreateButton
+      ref="createButton"
+      :is-tab-stop="buckets.length === 0"
+      @create="(name) => emit('create', name)"
+      @cancel="focusPane"
+    />
   </nav>
 </template>
 
@@ -80,17 +132,15 @@ defineExpose({ focusPane, startCreating: () => createButton.value?.startCreating
 }
 
 .bucket-list__item {
-  width: 100%;
-  text-align: left;
+  flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border: none;
   border-radius: var(--radius-sm);
   color: var(--color-text);
   cursor: pointer;
 }
 
-.bucket-list__item:focus-visible {
+.bucket-list__item:focus {
+  outline: 2px solid var(--color-accent);
   /* Inside, because the scrolling list would cut it off. */
   outline-offset: -2px;
 }

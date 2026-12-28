@@ -4,6 +4,7 @@ import BucketList from "./components/BucketList.vue";
 import PromptList from "./components/PromptList.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
 import StatusBar from "./components/StatusBar.vue";
+import { focusSettled, isTextField, useFocusAreas, type Area } from "./composables/useFocusAreas";
 import { useWorkspace } from "./composables/useWorkspace";
 import type { Prompt } from "./types/domain";
 
@@ -13,7 +14,7 @@ const {
   selectedBucketId,
   workspacePath,
   saveError,
-  lastDeleted,
+  canUndo,
   initWorkspace,
   selectBucket,
   createBucket,
@@ -23,57 +24,95 @@ const {
   saveNow,
   retrySaves,
   deletePrompt,
-  undoDelete,
+  discardPrompt,
+  stepHistory,
   movePrompt,
 } = useWorkspace();
 
 const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
 const promptList = ref<InstanceType<typeof PromptList> | null>(null);
-const statusBar = ref<InstanceType<typeof StatusBar> | null>(null);
 const shortcutsDialog = ref<InstanceType<typeof ShortcutsDialog> | null>(null);
 
-const currentPrompts = computed<Prompt[]>(() =>
-  selectedBucketId.value ? (promptsByBucket[selectedBucketId.value] ?? []) : [],
+const { area, isEditing, focusNextStop } = useFocusAreas(
+  focusArea,
+  () => shortcutsDialog.value?.isOpen() ?? false,
 );
+
+const currentPrompts = computed<Prompt[] | undefined>(() =>
+  selectedBucketId.value ? promptsByBucket[selectedBucketId.value] : undefined,
+);
+
+function focusArea(target: Area) {
+  if (target === "buckets" || !promptList.value) bucketList.value?.focusPane();
+  else promptList.value.focusPane();
+}
 
 async function onCreateBucket(name: string) {
   await createBucket(name);
   await nextTick();
-  // The name field is gone. Unless the user already went elsewhere, go on
-  // from the new bucket instead of losing the keyboard position.
-  if (document.activeElement === document.body) bucketList.value?.focusPane();
+  // Unless the user already went elsewhere, go on from the new bucket.
+  if (area.value === "buckets") bucketList.value?.focusPane();
 }
 
-async function newPrompt() {
+/** Prompts that "new" created and that never had any text. */
+const untouchedIds = new Set<string>();
+let returnToId: string | null = null;
+
+async function onCreate() {
   if (!selectedBucketId.value) {
     bucketList.value?.startCreating();
     return;
   }
-  const promptId = await createPrompt("");
+  returnToId = promptList.value?.currentId() ?? null;
+  const promptId = await createPrompt();
+  if (!promptId) return;
+  untouchedIds.add(promptId);
   await nextTick();
-  if (promptId) promptList.value?.focusText(promptId);
+  promptList.value?.editText(promptId);
+}
+
+async function onDuplicate(prompt: Prompt) {
+  const promptId = await createPrompt(prompt);
+  await nextTick();
+  if (promptId) promptList.value?.editText(promptId);
+}
+
+/** A new prompt that is left empty goes away again. */
+async function onLeaveText(prompt: Prompt) {
+  if (!untouchedIds.delete(prompt.id) || currentText(prompt).trim()) return;
+  await focusSettled();
+  const wasLeftWithEscape = promptList.value?.currentId() === prompt.id;
+  await discardPrompt(prompt);
+  await nextTick();
+  if (wasLeftWithEscape) promptList.value?.focusCard(returnToId);
+}
+
+function indexOf(promptId: string): number {
+  return currentPrompts.value?.findIndex((prompt) => prompt.id === promptId) ?? -1;
 }
 
 async function onDelete(prompt: Prompt) {
-  const index = currentPrompts.value.findIndex((p) => p.id === prompt.id);
+  const index = indexOf(prompt.id);
   if (!(await deletePrompt(prompt))) return;
   await nextTick();
-  const neighbor = currentPrompts.value[index] ?? currentPrompts.value[index - 1];
-  // The card, not its text field: Ctrl+Z then undoes the delete.
+  const neighbor = currentPrompts.value?.[index] ?? currentPrompts.value?.[index - 1];
   promptList.value?.focusCard(neighbor?.id ?? null);
 }
 
-async function onUndoDelete() {
-  const promptId = await undoDelete();
+async function onStepHistory(direction: "undo" | "redo") {
+  const before = currentPrompts.value ?? [];
+  const promptId = await stepHistory(direction);
   await nextTick();
-  if (promptId) promptList.value?.focusCard(promptId);
+  if (!promptId) return;
+  // If the step removed the prompt, go to the one that was above it.
+  const above = before[before.findIndex((prompt) => prompt.id === promptId) - 1];
+  promptList.value?.focusCard(indexOf(promptId) === -1 ? (above?.id ?? null) : promptId);
 }
 
 async function onRetrySave() {
   await retrySaves();
   await nextTick();
-  // The button is gone after a success; don't lose the keyboard position.
-  if (document.activeElement === document.body) promptList.value?.focusPane();
+  if (!saveError.value) focusArea("prompts");
 }
 
 let isMoving = false;
@@ -87,49 +126,43 @@ async function onMove(promptId: string, beforeId: string | null, afterId: string
   isMoving = false;
   // Reordering the DOM drops the focus of the element that moved.
   if (focused instanceof HTMLElement && focused.isConnected) {
-    if (document.activeElement === document.body) focused.focus();
+    focused.focus();
     focused.scrollIntoView({ block: "nearest" });
   }
 }
 
-/** F6: go round the areas of the window, as in browsers and editors. */
-function focusNextPane(step: 1 | -1) {
-  const panes = [bucketList.value, promptList.value, statusBar.value].filter((p) => p !== null);
-  const current = panes.findIndex((pane) => pane.$el.contains(document.activeElement));
-  const next = current === -1 ? 0 : (current + step + panes.length) % panes.length;
-  panes[next].focusPane();
-}
-
-function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
-}
-
-/** The action for a window-wide shortcut, or null if the key is not one. */
-function shortcutFor(event: KeyboardEvent): (() => unknown) | null {
-  if (event.key === "F1") return () => shortcutsDialog.value?.open();
-  if (event.key === "F6") return () => focusNextPane(event.shiftKey ? -1 : 1);
-
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
+/** The action for a window-wide key, or null if the key is not one. */
+function actionFor(event: KeyboardEvent): (() => unknown) | null {
   const key = event.key.toLowerCase();
-  if (key === "n") return event.shiftKey ? () => bucketList.value?.startCreating() : newPrompt;
-  // In a text field Ctrl+Z belongs to the text.
-  if (key === "z" && !event.shiftKey && lastDeleted.value && !isTextField(event.target)) {
-    return onUndoDelete;
-  }
+  const ctrl = event.ctrlKey || event.metaKey;
+
+  if (key === "f1") return () => shortcutsDialog.value?.open();
+  // WebKitGTK calls Shift+Tab "Unidentified"; the key code is right.
+  if (event.code === "Tab" && !ctrl && !event.altKey) return () => focusNextStop(event.shiftKey ? -1 : 1);
+  if (key === "n" && ctrl && !event.shiftKey) return onCreate;
+  // Everything else belongs to the text while there is one being edited.
+  if (isTextField(event.target) || event.altKey) return null;
+
+  if (key === (ctrl ? "z" : "u")) return () => onStepHistory(event.shiftKey ? "redo" : "undo");
+  if (key === "?" && !ctrl) return () => shortcutsDialog.value?.open();
   return null;
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented || shortcutsDialog.value?.isOpen()) return;
-  const action = shortcutFor(event);
+  // Should the focus ever get lost, any key brings it back.
+  if (document.activeElement === document.body) focusArea(area.value);
+  const action = actionFor(event);
   if (!action) return;
   event.preventDefault();
-  if (!event.repeat) void action();
+  if (!event.repeat || event.code === "Tab") void action();
 }
 
-onMounted(() => {
-  void initWorkspace();
+onMounted(async () => {
   window.addEventListener("keydown", onKeydown);
+  await initWorkspace();
+  await nextTick();
+  if (document.activeElement === document.body) focusArea("prompts");
 });
 onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 </script>
@@ -143,6 +176,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         :selected-bucket-id="selectedBucketId"
         @select="selectBucket"
         @create="onCreateBucket"
+        @to-prompts="focusArea('prompts')"
       />
       <PromptList
         v-if="selectedBucketId"
@@ -150,21 +184,25 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         :key="selectedBucketId"
         :prompts="currentPrompts"
         :text-of="currentText"
-        @create="newPrompt"
+        @create="onCreate"
+        @duplicate="onDuplicate"
         @edit="setText"
-        @leave="(prompt) => saveNow(prompt.id)"
+        @save="(prompt) => saveNow(prompt.id)"
+        @leave-text="onLeaveText"
         @delete="onDelete"
         @move="onMove"
+        @to-buckets="focusArea('buckets')"
       />
-      <p v-else class="app__empty">Create a bucket to get started (Ctrl+Shift+N).</p>
+      <p v-else class="app__empty">Create a bucket to get started: press n.</p>
     </div>
     <StatusBar
-      ref="statusBar"
+      :is-editing="isEditing"
+      :area="area"
       :workspace-path="workspacePath"
       :save-error="saveError"
-      :can-undo="lastDeleted !== null"
+      :can-undo="canUndo"
       @retry-save="onRetrySave"
-      @undo="onUndoDelete"
+      @undo="onStepHistory('undo')"
       @show-shortcuts="shortcutsDialog?.open()"
     />
     <ShortcutsDialog ref="shortcutsDialog" />

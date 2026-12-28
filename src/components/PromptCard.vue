@@ -9,6 +9,8 @@ const props = defineProps<{
   prompt: Prompt;
   /** The prompt's text including edits that are not saved yet. */
   text: string;
+  /** Whether this is the one card that Tab reaches. */
+  isCurrent: boolean;
   /** Which edge to render the drop-target indicator line on, if this card
    * is currently being dragged over. */
   dropIndicator: "before" | "after" | null;
@@ -17,8 +19,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The user changed the text. */
   edit: [text: string];
-  /** The user left the text field: save now rather than after the delay. */
-  leave: [];
+  /** The text field lost the focus: save now rather than after the delay. */
+  save: [];
+  /** The user went on to something else in this window. */
+  leaveText: [];
   /** User wants the prompt gone. No confirmation, since it can be undone. */
   delete: [];
   dragstart: [event: DragEvent];
@@ -36,21 +40,37 @@ const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
 const cardRef = ref<HTMLElement | null>(null);
 const textRef = ref<HTMLTextAreaElement | null>(null);
 
-function reveal(element: HTMLElement | null) {
-  element?.focus();
+function reveal() {
   cardRef.value?.scrollIntoView({ block: "nearest" });
 }
 
-defineExpose({
-  focusCard: () => reveal(cardRef.value),
-  focusText: () => reveal(textRef.value),
-});
+function focusCard() {
+  cardRef.value?.focus();
+  reveal();
+}
+
+function editText() {
+  const end = props.text.length;
+  textRef.value?.focus();
+  textRef.value?.setSelectionRange(end, end);
+  reveal();
+}
+
+function onBlur() {
+  emit("save");
+  // When only the window lost the focus, the field keeps it inside.
+  if (document.activeElement !== textRef.value) emit("leaveText");
+}
+
+defineExpose({ focusCard, editText });
 </script>
 
 <template>
   <article
     ref="cardRef"
-    tabindex="-1"
+    role="row"
+    :tabindex="isCurrent ? 0 : -1"
+    :data-prompt-id="prompt.id"
     :aria-labelledby="`title-${prompt.id}`"
     class="prompt-card"
     :class="{
@@ -64,38 +84,42 @@ defineExpose({
     @drop="emit('drop', $event)"
     @dragend="emit('dragend')"
   >
-    <header class="prompt-card__header">
-      <span :id="`title-${prompt.id}`" class="prompt-card__title">{{ title }}</span>
-      <div class="prompt-card__actions">
-        <button
-          class="prompt-card__copy"
-          title="Copy prompt (Ctrl+Shift+C)"
-          aria-keyshortcuts="Control+Shift+C"
-          @click="copyPrompt(prompt, text)"
-        >
-          {{ isCopied ? "Copied ✓" : "Copy" }}
-        </button>
-        <button
-          class="prompt-card__delete"
-          aria-label="Delete prompt"
-          title="Delete prompt (Ctrl+Shift+Backspace)"
-          aria-keyshortcuts="Control+Shift+Backspace"
-          @click="emit('delete')"
-        >
-          Delete
-        </button>
-      </div>
-    </header>
-    <textarea
-      ref="textRef"
-      aria-label="Prompt text"
-      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Control+ArrowUp Control+ArrowDown"
-      :value="text"
-      class="prompt-card__text"
-      rows="3"
-      @input="emit('edit', ($event.target as HTMLTextAreaElement).value)"
-      @blur="emit('leave')"
-    />
+    <div role="gridcell">
+      <header class="prompt-card__header">
+        <span :id="`title-${prompt.id}`" class="prompt-card__title">{{ title }}</span>
+        <div class="prompt-card__actions">
+          <button
+            class="prompt-card__copy"
+            title="Copy prompt (c)"
+            aria-keyshortcuts="C"
+            tabindex="-1"
+            @click="copyPrompt(prompt, text)"
+          >
+            {{ isCopied ? "Copied ✓" : "Copy" }}
+          </button>
+          <button
+            class="prompt-card__delete"
+            aria-label="Delete prompt"
+            title="Delete prompt (x)"
+            aria-keyshortcuts="X"
+            tabindex="-1"
+            @click="emit('delete')"
+          >
+            Delete
+          </button>
+        </div>
+      </header>
+      <textarea
+        ref="textRef"
+        aria-label="Prompt text"
+        tabindex="-1"
+        :value="text"
+        class="prompt-card__text"
+        rows="3"
+        @input="emit('edit', ($event.target as HTMLTextAreaElement).value)"
+        @blur="onBlur"
+      />
+    </div>
   </article>
 </template>
 
@@ -109,9 +133,16 @@ defineExpose({
 }
 
 .prompt-card:focus,
-.prompt-card:has(.prompt-card__text:focus) {
+.prompt-card:focus-within {
   outline: 2px solid var(--color-accent);
   outline-offset: -1px;
+}
+
+/* Edit mode: the colour of the status bar's badge, a thicker frame and the
+   background of a text field. */
+.prompt-card:has(.prompt-card__text:focus) {
+  outline: 3px solid var(--color-edit);
+  background: var(--color-bg);
 }
 
 .prompt-card--drop-before {

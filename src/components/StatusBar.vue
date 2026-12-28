@@ -1,31 +1,42 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
+import type { Area } from "../composables/useFocusAreas";
 import { useStatus } from "../composables/useStatus";
 
 const props = defineProps<{
+  /** Whether keys go into a text field rather than being commands. */
+  isEditing: boolean;
+  /** The part of the window that has the keyboard focus. */
+  area: Area;
   /** Absolute path of the on-disk workspace folder, or null while it's
    * still being fetched at startup. */
   workspacePath: string | null;
   /** Why the last autosave failed, while there is unsaved text. */
   saveError: string | null;
-  /** Whether there is a deleted prompt to bring back. */
+  /** Whether there is something to undo. */
   canUndo: boolean;
 }>();
 
 const emit = defineEmits<{
   /** User wants to try the failed autosave again. */
   retrySave: [];
-  /** User wants the last deleted prompt back. */
+  /** User wants the last step undone. */
   undo: [];
   showShortcuts: [];
 }>();
 
 const { message, error } = useStatus();
 
-const barRef = ref<HTMLElement | null>(null);
-
-// The first button: "Retry save" or "Undo delete" when there is one.
-defineExpose({ focusPane: () => barRef.value?.querySelector("button")?.focus() });
+const hint = computed(() => {
+  if (props.isEditing) {
+    return props.area === "buckets" ? "Enter create · Esc cancel" : "Esc done";
+  }
+  return {
+    buckets: "↑↓ choose · → prompts · n new",
+    prompts: "↑↓ choose · Enter edit · c copy · d duplicate · n new · x delete",
+    status: "Tab next area",
+  }[props.area];
+});
 
 const shownError = computed(() =>
   props.saveError ? `Not saved, your text is still here: ${props.saveError}` : error.value,
@@ -33,7 +44,9 @@ const shownError = computed(() =>
 </script>
 
 <template>
-  <footer ref="barRef" class="status-bar">
+  <footer class="status-bar" :class="{ 'status-bar--edit': isEditing }" data-area="status">
+    <span class="status-bar__mode">{{ isEditing ? "Edit" : "Navigate" }}</span>
+    <span class="status-bar__hint" :title="hint">{{ hint }}</span>
     <span class="status-bar__path" :title="workspacePath ?? undefined">
       Data stored at: <code>{{ workspacePath ?? "…" }}</code>
     </span>
@@ -48,14 +61,16 @@ const shownError = computed(() =>
     <span role="status" class="status-bar__message" :title="message">{{
       shownError ? "" : message
     }}</span>
-    <button v-if="canUndo" class="status-bar__action" @click="emit('undo')">Undo delete</button>
+    <button v-if="canUndo" class="status-bar__action" title="Undo (u)" @click="emit('undo')">
+      Undo
+    </button>
     <button
       class="status-bar__action"
-      aria-keyshortcuts="F1"
+      aria-keyshortcuts="? F1"
       aria-haspopup="dialog"
       @click="emit('showShortcuts')"
     >
-      Shortcuts (F1)
+      Shortcuts (?)
     </button>
   </footer>
 </template>
@@ -69,13 +84,34 @@ const shownError = computed(() =>
   height: 2rem;
   flex-shrink: 0;
   padding: 0 var(--space-3);
-  border-top: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-accent);
   background: var(--color-surface);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 
+.status-bar--edit {
+  border-top-color: var(--color-edit);
+}
+
+.status-bar__mode {
+  flex-shrink: 0;
+  /* The same width for both words, so nothing next to it moves. */
+  width: 5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+  text-align: center;
+}
+
+.status-bar--edit .status-bar__mode {
+  background: var(--color-edit);
+  color: var(--color-edit-contrast);
+}
+
+.status-bar__hint,
 .status-bar__path,
 .status-bar__error,
 .status-bar__message {
@@ -84,9 +120,14 @@ const shownError = computed(() =>
   text-overflow: ellipsis;
 }
 
+.status-bar__hint {
+  flex: 0 1 auto;
+}
+
 .status-bar__path {
-  /* The path gives way first when a message needs the room. */
-  flex: 1 1000 auto;
+  /* The path only gets the room that the others leave. */
+  flex: 1 1 0;
+  text-align: right;
   user-select: text;
 }
 

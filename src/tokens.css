@@ -36,6 +36,9 @@
   --color-accent: #3a6b5c;
   --color-accent-contrast: #ffffff;
   --color-danger: #a5402f;
+  /* Edit mode; navigate mode uses the accent. */
+  --color-edit: #8f5600;
+  --color-edit-contrast: #ffffff;
 
   /* Radii */
   --radius-sm: 4px;
@@ -56,5 +59,7 @@
     --color-accent: #7fb8a4;
     --color-accent-contrast: #1c1c1a;
     --color-danger: #e2897a;
+    --color-edit: #e9a23b;
+    --color-edit-contrast: #1c1c1a;
   }
 }

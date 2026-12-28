@@ -4,6 +4,8 @@ import { listen } from "@tauri-apps/api/event";
 import type { Bucket, Prompt } from "../types/domain";
 import { promptTitle } from "../promptTitle";
 import { createAutosave } from "./autosave";
+import { createUndoHistory, type UndoStep } from "./undoHistory";
+import { neighborsAt } from "./useDragReorder";
 import { useLastActiveBucket } from "./useLastActiveBucket";
 import { useStatus } from "./useStatus";
 
@@ -14,10 +16,9 @@ const buckets = ref<Bucket[]>([]);
 const promptsByBucket = reactive<Record<string, Prompt[]>>({});
 const selectedBucketId = ref<string | null>(null);
 const workspacePath = ref<string | null>(null);
-/** The prompt that "Undo delete" brings back. */
-const lastDeleted = ref<Prompt | null>(null);
 let initialized = false;
 
+const history = createUndoHistory();
 const lastActiveBucket = useLastActiveBucket();
 const { attempt, notify, reportError } = useStatus();
 
@@ -40,7 +41,8 @@ async function selectBucket(bucketId: string): Promise<void> {
   selectedBucketId.value = bucketId;
   await attempt("Could not open the bucket", async () => {
     await refreshPrompts(bucketId);
-    await lastActiveBucket.set(bucketId);
+    // Going quickly through the buckets must not leave an older one behind.
+    if (selectedBucketId.value === bucketId) await lastActiveBucket.set(bucketId);
   });
 }
 
@@ -53,44 +55,76 @@ async function createBucket(name: string): Promise<void> {
   if (created) await selectBucket(created.id);
 }
 
-/** Resolves to the new prompt's id, or null if there is none. */
-async function createPrompt(text: string): Promise<string | null> {
+function archive(bucketId: string, promptId: string) {
+  return invoke<void>("archive_prompt", { bucketId, promptId });
+}
+
+function restore(bucketId: string, promptId: string) {
+  return invoke<void>("restore_prompt", { bucketId, promptId });
+}
+
+/** Creates a prompt at the end of the bucket or, as a duplicate, right
+ * below `original`. Resolves to its id, or null if that failed. */
+async function createPrompt(original?: Prompt): Promise<string | null> {
   const bucketId = selectedBucketId.value;
   if (!bucketId) return null;
-  let promptId: string | null = null;
+  const text = original ? autosave.currentText(original) : "";
+  let created: Prompt | undefined;
+
   await attempt("Could not create the prompt", async () => {
-    promptId = (await invoke<Prompt>("create_prompt", { bucketId, text })).id;
-    await refreshPrompts(bucketId);
+    created = await invoke<Prompt>("create_prompt", { bucketId, text });
+    const promptId = created.id;
+    history.record({
+      label: original ? `duplicate “${promptTitle(text)}”` : "new prompt",
+      bucketId,
+      promptId,
+      undo: async () => {
+        if (!(await autosave.flush(promptId))) throw "its text is not saved yet";
+        await archive(bucketId, promptId);
+      },
+      redo: () => restore(bucketId, promptId),
+    });
+    if (original) {
+      const prompts = promptsByBucket[bucketId];
+      const below = prompts.findIndex((prompt) => prompt.id === original.id) + 1;
+      const place = neighborsAt(prompts, promptId, below);
+      await invoke("move_prompt", { bucketId, promptId, ...place });
+      notify(`Duplicated “${promptTitle(text)}”`);
+    }
   });
-  return promptId;
+  await attempt("Could not reload the prompts", () => refreshPrompts(bucketId));
+  return created?.id ?? null;
 }
 
 /** "Delete" for the user; the data is only archived. Resolves to whether
  * the prompt is gone. */
 async function deletePrompt(prompt: Prompt): Promise<boolean> {
+  const { id: promptId, bucket_id: bucketId } = prompt;
   const title = promptTitle(autosave.currentText(prompt));
   // The status bar already reports a failed save; keep the prompt then.
-  if (!(await autosave.flush(prompt.id))) return false;
+  if (!(await autosave.flush(promptId))) return false;
   return await attempt("Could not delete the prompt", async () => {
-    await invoke("archive_prompt", { bucketId: prompt.bucket_id, promptId: prompt.id });
-    lastDeleted.value = prompt;
+    await archive(bucketId, promptId);
+    history.record({
+      label: `delete “${title}”`,
+      bucketId,
+      promptId,
+      undo: () => restore(bucketId, promptId),
+      redo: () => archive(bucketId, promptId),
+    });
     notify(`Deleted “${title}”`);
-    await refreshPrompts(prompt.bucket_id);
+    await refreshPrompts(bucketId);
   });
 }
 
-/** Resolves to the id of the prompt that is back, or null. */
-async function undoDelete(): Promise<string | null> {
-  const prompt = lastDeleted.value;
-  if (!prompt) return null;
-  const restored = await attempt("Could not undo the delete", async () => {
-    await invoke("restore_prompt", { bucketId: prompt.bucket_id, promptId: prompt.id });
+/** Removes a new prompt that was left empty, without a trace in the UI. */
+async function discardPrompt(prompt: Prompt): Promise<void> {
+  await attempt("Could not discard the empty prompt", async () => {
+    if (!(await autosave.flush(prompt.id))) return;
+    await archive(prompt.bucket_id, prompt.id);
+    history.forget(prompt.id);
+    await refreshPrompts(prompt.bucket_id);
   });
-  if (!restored) return null;
-  lastDeleted.value = null;
-  notify("Prompt restored");
-  await selectBucket(prompt.bucket_id);
-  return prompt.id;
 }
 
 async function movePrompt(
@@ -100,13 +134,40 @@ async function movePrompt(
 ): Promise<void> {
   const bucketId = selectedBucketId.value;
   if (!bucketId) return;
+  const oldList = promptsByBucket[bucketId];
+  const oldIndex = oldList.findIndex((prompt) => prompt.id === promptId);
+  const oldPlace = neighborsAt(oldList, promptId, oldIndex);
+  const newPlace = { beforeId, afterId };
+
   await attempt("Could not move the prompt", async () => {
-    await invoke<Prompt>("move_prompt", { bucketId, promptId, beforeId, afterId });
+    await invoke("move_prompt", { bucketId, promptId, ...newPlace });
+    history.record({
+      label: `move “${promptTitle(autosave.currentText(oldList[oldIndex]))}”`,
+      bucketId,
+      promptId,
+      undo: () => invoke("move_prompt", { bucketId, promptId, ...oldPlace }),
+      redo: () => invoke("move_prompt", { bucketId, promptId, ...newPlace }),
+    });
     await refreshPrompts(bucketId);
     const prompts = promptsByBucket[bucketId];
     const place = prompts.findIndex((prompt) => prompt.id === promptId) + 1;
     notify(`Moved to ${place} of ${prompts.length}`);
   });
+}
+
+/** Undoes or redoes one step and shows the bucket it happened in. Resolves
+ * to the id of the prompt concerned, or null if nothing was done. */
+async function stepHistory(direction: "undo" | "redo"): Promise<string | null> {
+  let step: UndoStep | null = null;
+  await attempt(`Could not ${direction}`, async () => {
+    step = await history[direction]();
+  });
+  // TypeScript does not see the assignment inside the callback.
+  const finished = step as UndoStep | null;
+  if (!finished) return null;
+  notify(`${direction === "undo" ? "Undone" : "Redone"}: ${finished.label}`);
+  await selectBucket(finished.bucketId);
+  return finished.promptId;
 }
 
 /** Idempotent — safe to call from every component that mounts, only the
@@ -141,7 +202,7 @@ export function useWorkspace() {
     promptsByBucket,
     selectedBucketId,
     workspacePath,
-    lastDeleted,
+    canUndo: history.canUndo,
     saveError: autosave.saveError,
     currentText: autosave.currentText,
     setText: autosave.setText,
@@ -152,7 +213,8 @@ export function useWorkspace() {
     createBucket,
     createPrompt,
     deletePrompt,
-    undoDelete,
+    discardPrompt,
+    stepHistory,
     movePrompt,
   };
 }
