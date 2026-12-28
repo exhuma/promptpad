@@ -6,12 +6,15 @@ import { useDragReorder } from "../composables/useDragReorder";
 const props = defineProps<{
   /** Prompts in the currently selected bucket, already position-sorted. */
   prompts: Prompt[];
+  /** A prompt's text including edits that are not saved yet. */
+  textOf: (prompt: Prompt) => string;
 }>();
 
 const emit = defineEmits<{
   create: [];
-  edit: [promptId: string, text: string];
-  archive: [promptId: string];
+  edit: [prompt: Prompt, text: string];
+  leave: [prompt: Prompt];
+  archive: [prompt: Prompt];
   move: [promptId: string, beforeId: string | null, afterId: string | null];
 }>();
 
@@ -34,9 +37,11 @@ function dropIndicatorFor(promptId: string): "before" | "after" | null {
         v-for="prompt in prompts"
         :key="prompt.id"
         :prompt="prompt"
+        :text="textOf(prompt)"
         :drop-indicator="dropIndicatorFor(prompt.id)"
-        @edit="(text) => emit('edit', prompt.id, text)"
-        @archive="() => emit('archive', prompt.id)"
+        @edit="(text) => emit('edit', prompt, text)"
+        @leave="emit('leave', prompt)"
+        @archive="() => emit('archive', prompt)"
         @dragstart="(e) => onDragStart(prompt.id, e)"
         @dragover="(e) => onDragOver(prompt.id, e)"
         @dragleave="() => onDragLeave(prompt.id)"

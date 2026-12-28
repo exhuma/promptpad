@@ -11,11 +11,15 @@ const {
   promptsByBucket,
   selectedBucketId,
   workspacePath,
+  saveError,
   initWorkspace,
   selectBucket,
   createBucket,
   createPrompt,
-  editPrompt,
+  currentText,
+  setText,
+  saveNow,
+  retrySaves,
   archivePrompt,
   movePrompt,
 } = useWorkspace();
@@ -52,13 +56,19 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         v-if="selectedBucketId"
         :prompts="currentPrompts"
         @create="createPrompt('')"
-        @edit="editPrompt"
+        :text-of="currentText"
+        @edit="setText"
+        @leave="(prompt) => saveNow(prompt.id)"
         @archive="archivePrompt"
         @move="movePrompt"
       />
       <p v-else class="app__empty">Create a bucket to get started.</p>
     </div>
-    <StatusBar :workspace-path="workspacePath" />
+    <StatusBar
+      :workspace-path="workspacePath"
+      :save-error="saveError"
+      @retry-save="retrySaves"
+    />
   </div>
 </template>
 

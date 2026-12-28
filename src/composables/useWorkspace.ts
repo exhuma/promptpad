@@ -2,7 +2,9 @@ import { ref, reactive } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Bucket, Prompt } from "../types/domain";
+import { createAutosave } from "./autosave";
 import { useLastActiveBucket } from "./useLastActiveBucket";
+import { useStatus } from "./useStatus";
 
 // Module-level singleton, per Quartermaster's Vue state-management rule
 // (no Pinia/Vuex): a ref/reactive defined at module scope, returned from
@@ -14,6 +16,14 @@ const workspacePath = ref<string | null>(null);
 let initialized = false;
 
 const lastActiveBucket = useLastActiveBucket();
+const { attempt, reportError } = useStatus();
+
+const autosave = createAutosave(async (bucketId, promptId, text) => {
+  const saved = await invoke<Prompt>("edit_prompt", { bucketId, promptId, text });
+  promptsByBucket[bucketId] = (promptsByBucket[bucketId] ?? []).map((prompt) =>
+    prompt.id === promptId ? saved : prompt,
+  );
+});
 
 async function refreshBuckets() {
   buckets.value = await invoke<Bucket[]>("list_buckets");
@@ -23,41 +33,39 @@ async function refreshPrompts(bucketId: string) {
   promptsByBucket[bucketId] = await invoke<Prompt[]>("list_prompts", { bucketId });
 }
 
-async function selectBucket(bucketId: string) {
+async function selectBucket(bucketId: string): Promise<void> {
   selectedBucketId.value = bucketId;
-  await lastActiveBucket.set(bucketId);
-  await refreshPrompts(bucketId);
+  await attempt("Could not open the bucket", async () => {
+    await refreshPrompts(bucketId);
+    await lastActiveBucket.set(bucketId);
+  });
 }
 
 async function createBucket(name: string): Promise<void> {
-  const bucket = await invoke<Bucket>("create_bucket", { name });
-  await refreshBuckets();
-  await selectBucket(bucket.id);
+  let created: Bucket | undefined;
+  await attempt("Could not create the bucket", async () => {
+    created = await invoke<Bucket>("create_bucket", { name });
+    await refreshBuckets();
+  });
+  if (created) await selectBucket(created.id);
 }
 
 async function createPrompt(text: string): Promise<void> {
-  if (!selectedBucketId.value) return;
-  await invoke<Prompt>("create_prompt", { bucketId: selectedBucketId.value, text });
-  await refreshPrompts(selectedBucketId.value);
+  const bucketId = selectedBucketId.value;
+  if (!bucketId) return;
+  await attempt("Could not create the prompt", async () => {
+    await invoke<Prompt>("create_prompt", { bucketId, text });
+    await refreshPrompts(bucketId);
+  });
 }
 
-async function editPrompt(promptId: string, text: string): Promise<void> {
-  if (!selectedBucketId.value) return;
-  await invoke<Prompt>("edit_prompt", {
-    bucketId: selectedBucketId.value,
-    promptId,
-    text,
+async function archivePrompt(prompt: Prompt): Promise<void> {
+  // The status bar already reports a failed save; keep the prompt then.
+  if (!(await autosave.flush(prompt.id))) return;
+  await attempt("Could not delete the prompt", async () => {
+    await invoke("archive_prompt", { bucketId: prompt.bucket_id, promptId: prompt.id });
+    await refreshPrompts(prompt.bucket_id);
   });
-  await refreshPrompts(selectedBucketId.value);
-}
-
-async function archivePrompt(promptId: string): Promise<void> {
-  if (!selectedBucketId.value) return;
-  await invoke("archive_prompt", {
-    bucketId: selectedBucketId.value,
-    promptId,
-  });
-  await refreshPrompts(selectedBucketId.value);
 }
 
 async function movePrompt(
@@ -65,14 +73,12 @@ async function movePrompt(
   beforeId: string | null,
   afterId: string | null,
 ): Promise<void> {
-  if (!selectedBucketId.value) return;
-  await invoke<Prompt>("move_prompt", {
-    bucketId: selectedBucketId.value,
-    promptId,
-    beforeId,
-    afterId,
+  const bucketId = selectedBucketId.value;
+  if (!bucketId) return;
+  await attempt("Could not move the prompt", async () => {
+    await invoke<Prompt>("move_prompt", { bucketId, promptId, beforeId, afterId });
+    await refreshPrompts(bucketId);
   });
-  await refreshPrompts(selectedBucketId.value);
 }
 
 /** Idempotent — safe to call from every component that mounts, only the
@@ -81,21 +87,24 @@ async function initWorkspace(): Promise<void> {
   if (initialized) return;
   initialized = true;
 
-  workspacePath.value = await invoke<string>("get_workspace_path");
-  await refreshBuckets();
+  let initial: string | null = null;
+  await attempt("Could not open the workspace", async () => {
+    workspacePath.value = await invoke<string>("get_workspace_path");
+    await refreshBuckets();
 
-  const remembered = await lastActiveBucket.get();
-  const initial = remembered ?? buckets.value[0]?.id ?? null;
-  if (initial) {
-    await selectBucket(initial);
-  }
+    // A prompt captured via the global hotkey (or edited/moved/copied
+    // elsewhere) lands here, so an already-open main window stays current
+    // without the user manually reloading.
+    await listen<string>("prompts-changed", (event) => {
+      refreshPrompts(event.payload).catch((err) =>
+        reportError("Could not reload the prompts", err),
+      );
+    });
 
-  // A prompt captured via the global hotkey (or edited/moved/copied
-  // elsewhere) lands here, so an already-open main window stays current
-  // without the user manually reloading.
-  await listen<string>("prompts-changed", (event) => {
-    void refreshPrompts(event.payload);
+    const remembered = await lastActiveBucket.get();
+    initial = remembered ?? buckets.value[0]?.id ?? null;
   });
+  if (initial) await selectBucket(initial);
 }
 
 export function useWorkspace() {
@@ -104,11 +113,15 @@ export function useWorkspace() {
     promptsByBucket,
     selectedBucketId,
     workspacePath,
+    saveError: autosave.saveError,
+    currentText: autosave.currentText,
+    setText: autosave.setText,
+    saveNow: autosave.flush,
+    retrySaves: autosave.retryAll,
     initWorkspace,
     selectBucket,
     createBucket,
     createPrompt,
-    editPrompt,
     archivePrompt,
     movePrompt,
   };

@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { computed } from "vue";
 import type { Prompt } from "../types/domain";
+import { promptTitle } from "../promptTitle";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
 
 const props = defineProps<{
   /** The prompt this card renders and edits. */
   prompt: Prompt;
+  /** The prompt's text including edits that are not saved yet. */
+  text: string;
   /** Which edge to render the drop-target indicator line on, if this card
    * is currently being dragged over. */
   dropIndicator: "before" | "after" | null;
 }>();
 
 const emit = defineEmits<{
-  /** Debounced autosave: the prompt's text changed. */
+  /** The user changed the text. */
   edit: [text: string];
+  /** The user left the text field: save now rather than after the delay. */
+  leave: [];
   /** User confirmed they want this prompt archived (removed from view). */
   archive: [];
   dragstart: [event: DragEvent];
@@ -25,30 +30,7 @@ const emit = defineEmits<{
 
 const { copiedPromptId, copyPrompt } = useClipboardCopy();
 
-const text = ref(props.prompt.text);
-watch(
-  () => props.prompt.text,
-  (next) => {
-    // Only an external change (e.g. syncing in a hotkey-captured edit via
-    // "prompts-changed") should overwrite local in-progress typing.
-    if (next !== text.value) text.value = next;
-  },
-);
-
-let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-function onInput() {
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => emit("edit", text.value), 600);
-}
-
-function onBlur() {
-  if (debounceTimer) clearTimeout(debounceTimer);
-  emit("edit", text.value);
-}
-
-/** First line of the raw text — a deterministic placeholder title, per
- * spec v2 section 6's fallback. Never stored; recomputed at render time. */
-const placeholderTitle = computed(() => text.value.split("\n")[0]?.trim() || "Untitled");
+const title = computed(() => promptTitle(props.text));
 const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
 
 // A native confirm(), not a custom dialog: this is the one destructive
@@ -58,7 +40,7 @@ const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
 // exposed in this slice's UI yet, so a lightweight guard against a
 // misclick is worth the one line.
 function onDeleteClick() {
-  if (window.confirm(`Delete "${placeholderTitle.value}"?`)) {
+  if (window.confirm(`Delete "${title.value}"?`)) {
     emit("archive");
   }
 }
@@ -79,9 +61,9 @@ function onDeleteClick() {
     @dragend="emit('dragend')"
   >
     <header class="prompt-card__header">
-      <span class="prompt-card__title">{{ placeholderTitle }}</span>
+      <span class="prompt-card__title">{{ title }}</span>
       <div class="prompt-card__actions">
-        <button class="prompt-card__copy" @click="copyPrompt(prompt)">
+        <button class="prompt-card__copy" @click="copyPrompt(prompt, text)">
           {{ isCopied ? "Copied ✓" : "Copy" }}
         </button>
         <button
@@ -95,11 +77,11 @@ function onDeleteClick() {
       </div>
     </header>
     <textarea
-      v-model="text"
+      :value="text"
       class="prompt-card__text"
       rows="3"
-      @input="onInput"
-      @blur="onBlur"
+      @input="emit('edit', ($event.target as HTMLTextAreaElement).value)"
+      @blur="emit('leave')"
     />
   </article>
 </template>
