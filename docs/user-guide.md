@@ -54,8 +54,9 @@ another one.
 until you save it or quit promptpad.
 
 Quick capture only works while promptpad is running. For this reason, closing
-the main window does not quit it. To quit, use the menu of the icon in the
-system tray.
+the main window does not quit it. To get the window back, start promptpad again
+or use the menu of the icon in the system tray. That menu is also the place to
+quit it.
 
 ## Navigate and Edit
 
@@ -129,9 +130,6 @@ copy the whole folder.
 
 ## Known Limits
 
-- Starting promptpad a second time while it is running fails, because the
-  first one already owns the quick capture shortcut. Open the main window from
-  the tray icon instead.
 - The quick capture shortcut can't be changed. promptpad also doesn't start if
   another application already uses it.
 - Buckets can't be renamed.

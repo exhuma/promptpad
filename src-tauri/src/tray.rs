@@ -5,7 +5,9 @@
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
+
+use crate::main_window;
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let open_item = MenuItem::with_id(app, "open", "Open promptpad", true, None::<&str>)?;
@@ -17,12 +19,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("promptpad")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "open" => {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
+            "open" => main_window::show(app),
             "quit" => app.exit(0),
             _ => {}
         })

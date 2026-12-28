@@ -5,6 +5,7 @@
 mod capture_window;
 mod commands;
 mod hotkey;
+mod main_window;
 mod tray;
 
 use std::sync::Mutex;
@@ -19,6 +20,11 @@ pub struct AppState {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Has to be the first plugin: a second start must stop before it
+        // tries to register the hotkey, which the first one already owns.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            main_window::show(app);
+        }))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(hotkey::plugin())
         .setup(|app| {

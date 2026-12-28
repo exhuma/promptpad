@@ -97,8 +97,8 @@ for bucket delete), per the "every dependency needs justification" rule
   promptpad-core`) without the GTK/webkit toolchain `src-tauri` needs.
 - `src-tauri/` — the Tauri app: thin `#[tauri::command]` handlers in
   `src/commands/` that call into `promptpad-core`, plus `tray.rs`,
-  `hotkey.rs`, and `capture_window.rs` for the global-hotkey quick-capture
-  flow.
+  `main_window.rs`, `hotkey.rs`, and `capture_window.rs` for the
+  global-hotkey quick-capture flow.
 - `src/` — the Vue 3 + TypeScript frontend, two entry points: the main
   window (`App.vue`) and the always-on-top capture window
   (`CaptureApp.vue`, opened by the global hotkey).
