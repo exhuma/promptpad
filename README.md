@@ -80,8 +80,13 @@ for the Windows build only. For example, `2026.9.29-alpha.2` becomes
 `26.9.29102`. The last number is the day, followed by one digit for the channel
 and two for the pre-release number.
 
+## License
+
+promptpad is available under the [MIT License][license].
+
 [main]: docs/images/main-window.png
 [releases]: https://github.com/exhuma/promptpad/releases
 [guide]: docs/user-guide.md
 [setup]: SETUP.md
 [agents]: AGENTS.md
+[license]: LICENSE

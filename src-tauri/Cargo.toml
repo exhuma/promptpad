@@ -3,6 +3,7 @@ name = "promptpad"
 version = "2026.12.28-alpha.1"
 description = "Local-first prompt scratchpad for agentic coding sessions"
 authors = ["Michel Albert"]
+license = "MIT"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

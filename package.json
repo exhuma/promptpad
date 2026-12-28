@@ -1,6 +1,7 @@
 {
   "name": "promptpad",
   "private": true,
+  "license": "MIT",
   "version": "2026.12.28-alpha.1",
   "type": "module",
   "scripts": {
