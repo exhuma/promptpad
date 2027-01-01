@@ -2,7 +2,7 @@
   "name": "promptpad",
   "private": true,
   "license": "MIT",
-  "version": "2027.1.1-alpha.1",
+  "version": "2027.1.1-alpha.2",
   "type": "module",
   "scripts": {
     "dev": "vite",

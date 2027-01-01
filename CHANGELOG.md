@@ -4,6 +4,23 @@
 ## Release 2027.1.1
 
 ### Added
+- Prompts are Markdown: headings, bold, italic, code, lists, quotes
+  and links are styled while you type, also in quick capture, and the
+  text stays exactly as you typed it *@ 2027.1.1a2*
+
+  In a list, Enter starts the next item and Tab or Shift+Tab moves an item in or out. Copying gives the plain Markdown text.
+
+- Ctrl+K searches the prompts of all buckets, and Enter opens the one
+  you choose *@ 2027.1.1a2*
+  ([#2](https://github.com/exhuma/promptpad/issues/2))
+- promptpad tells you in the status bar when a newer version is out on
+  GitHub, and opens its page when you click it. You can turn this off
+  in the settings *@ 2027.1.1a2*
+- Prompts can be collapsed to their title with Space, or with the
+  arrow on the prompt, and Shift+Space collapses or expands all of
+  them. promptpad remembers it *@ 2027.1.1a2*
+- In quick capture, Ctrl+Tab and Ctrl+Shift+Tab choose the next or
+  previous bucket while you type *@ 2027.1.1a2*
 - Escape closes the main window, and promptpad keeps running, as with
   the close button *@ 2027.1.1a1*
 
