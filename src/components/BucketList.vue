@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Bucket } from "../types/domain";
 import { focusSettled, isTextField } from "../composables/useFocusAreas";
 import BucketCreateButton from "./BucketCreateButton.vue";
 import BucketNameInput from "./BucketNameInput.vue";
+import { moveMark } from "../design/components.mjs";
 
 const props = defineProps<{
   /** All non-archived buckets, in creation order. */
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>();
 
 const listRef = ref<HTMLUListElement | null>(null);
+const markRef = ref<HTMLElement | null>(null);
 /** The bucket that shows a text field in place of its name. */
 const renamingId = ref<string | null>(null);
 const createButton = ref<InstanceType<typeof BucketCreateButton> | null>(null);
@@ -54,6 +56,34 @@ async function finishRenaming(bucket: Bucket, name: string) {
 }
 
 defineExpose({ focusPane, startCreating, startRenaming });
+
+/** Puts the tinted field on the selected bucket. It stretches there from
+ * the one before, unless *animate* is false. */
+function placeMark(animate: boolean) {
+  const mark = markRef.value;
+  const selected = listRef.value?.querySelector<HTMLElement>("[aria-selected=true]");
+  if (!mark) return;
+  if (selected) moveMark(mark, selected, animate);
+  else mark.removeAttribute("style");
+}
+
+let isPlaced = false;
+watch(
+  () => [props.selectedBucketId, props.buckets],
+  () => {
+    placeMark(isPlaced);
+    isPlaced = Boolean(props.selectedBucketId);
+  },
+  { flush: "post" },
+);
+
+const resize = new ResizeObserver(() => placeMark(false));
+onMounted(() => {
+  placeMark(false);
+  isPlaced = Boolean(props.selectedBucketId);
+  resize.observe(listRef.value!);
+});
+onUnmounted(() => resize.disconnect());
 
 function deleteSelected() {
   const bucket = props.buckets.find((candidate) => candidate.id === props.selectedBucketId);
@@ -123,6 +153,7 @@ function onKeydown(event: KeyboardEvent) {
       role="listbox"
       aria-label="Buckets"
     >
+      <li ref="markRef" class="ma-mark ma-mark--field" role="presentation" aria-hidden="true" />
       <li
         v-for="bucket in buckets"
         :key="bucket.id"
@@ -172,6 +203,8 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .bucket-list__items {
+  /* The field that marks the selection is placed relative to the list. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -184,6 +217,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .bucket-list__item {
+  position: relative;
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -200,14 +234,13 @@ function onKeydown(event: KeyboardEvent) {
   outline-offset: -2px;
 }
 
-.bucket-list__item:hover {
+.bucket-list__item:hover:not(.bucket-list__item--active) {
   background: var(--surface-300);
 }
 
-/* The selection: a tinted field, and the name in weight 600. */
-.bucket-list__item--active,
-.bucket-list__item--active:hover {
-  background: var(--accent-subtle);
+/* The selection: the travelling field behind it, and the name in weight
+   600. */
+.bucket-list__item--active {
   font-weight: 600;
 }
 
