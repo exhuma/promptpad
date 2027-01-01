@@ -28,7 +28,7 @@ import {
   markdownLanguage,
 } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
-import { indentListItem, outdentListItem } from "./markdownLists";
+import { touchesListItem, indentListItem, outdentListItem } from "./markdownLists";
 
 export interface EditorOptions {
   /** The accessible name of the text. */
@@ -51,16 +51,19 @@ const keys = keymap.of([
   ...historyKeymap,
 ]);
 
-/** Tab and Shift+Tab indent list items, and nothing else: outside a list
- * the key goes on to the app, which moves the focus. Not a keymap entry,
- * since WebKitGTK calls Shift+Tab "Unidentified"; the key code is right. */
+/** Tab and Shift+Tab indent list items, and nothing else. In a list the
+ * key stays in the text even when the item cannot move, so that the focus
+ * never jumps away mid-list; outside a list it goes on to the app, which
+ * moves the focus. Not a keymap entry, since WebKitGTK calls Shift+Tab
+ * "Unidentified"; the key code is right. */
 const listTab = EditorView.domEventHandlers({
   keydown(event, view) {
     const isTab = event.code === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey;
-    if (!isTab || event.isComposing) return false;
-    const done = event.shiftKey ? outdentListItem(view) : indentListItem(view);
-    if (done) event.preventDefault();
-    return done;
+    if (!isTab || event.isComposing || !touchesListItem(view.state)) return false;
+    event.preventDefault();
+    if (event.shiftKey) outdentListItem(view);
+    else indentListItem(view);
+    return true;
   },
 });
 

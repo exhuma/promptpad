@@ -88,9 +88,10 @@ and other marks stay in the text, only dimmed. Links are not clickable.
 
 In a list, `Enter` starts the next item, with the next number or an empty
 `- [ ]` box. `Enter` on an empty item ends the list. `Tab` moves an item in
-under the one above, and `Shift+Tab` moves it back out. Outside a list,
-`Enter` is a plain new line and `Tab` switches between buckets and prompts as
-usual.
+under the one above, and `Shift+Tab` moves it back out. In a list, `Tab`
+stays in the text even when the item cannot move; press `Esc` first to leave
+it. Outside a list, `Enter` is a plain new line and `Tab` switches between
+buckets and prompts as usual.
 
 Copying gives you the text exactly as you typed it, marks included, so your
 agent gets plain Markdown.
@@ -240,7 +241,7 @@ file in the `buckets` folder. To back up your prompts, copy the whole folder.
 - On Linux, the first key you press after opening the menu with `Alt` and a
   letter may get lost. This is a bug in WebKitGTK, which draws the window. `F10`
   is not affected.
-- There is no search and no sync between computers.
+- There is no sync between computers.
 
 [main]: images/main-window.png
 [capture]: images/quick-capture.png

@@ -84,6 +84,12 @@ function reindent(view: EditorView, newIndent: NewIndent, userEvent: string): bo
   return true;
 }
 
+/** Whether the selection touches a list item, where Tab belongs to the
+ * list even when the item cannot move. */
+export function touchesListItem(state: EditorState): boolean {
+  return selectedLines(state).some((n) => listLineAt(state, n) !== null);
+}
+
 /** Tab: nests the selected list items under the item above them. */
 export const indentListItem = (view: EditorView) => reindent(view, deeperIndent, "input.indent");
 
