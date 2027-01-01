@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import BucketList from "./components/BucketList.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
@@ -15,6 +15,8 @@ import { useSettings } from "./composables/useSettings";
 import { useStatus } from "./composables/useStatus";
 import { useWorkspace } from "./composables/useWorkspace";
 import type { Bucket, Prompt } from "./types/domain";
+import { createEdge, type Edge } from "./design/components.mjs";
+import { BACKDROP } from "./backdrop";
 
 const {
   buckets,
@@ -274,17 +276,27 @@ function onKeydown(event: KeyboardEvent) {
   if (!event.repeat || event.code === "Tab") void action();
 }
 
+// The edge tells the situation of the whole window: edit mode is the
+// only one so far. The status bar names it in words.
+const appRef = ref<HTMLElement | null>(null);
+let edge: Edge | undefined;
+watch(isEditing, (editing) => edge?.set(editing ? "mode" : "rest"));
+
 onMounted(async () => {
+  edge = createEdge(appRef.value!, BACKDROP);
   window.addEventListener("keydown", onKeydown);
   await initWorkspace();
   await nextTick();
   if (document.activeElement === document.body) focusArea("prompts");
 });
-onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown);
+  edge?.destroy();
+});
 </script>
 
 <template>
-  <div class="app">
+  <div ref="appRef" class="app ma-edge-host">
     <WorkspaceMissing
       v-if="settings?.workspaceProblem"
       ref="missingView"
@@ -308,6 +320,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         v-if="selectedBucketId"
         ref="promptList"
         :key="selectedBucketId"
+        :bucket-name="selectedBucket?.name ?? ''"
         :prompts="currentPrompts"
         :text-of="currentText"
         @create="onCreate"
@@ -348,6 +361,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 .app__main {
   display: flex;
   flex: 1;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) 0;
   /* Without this, flex children with their own scroll areas (PromptList)
      would grow instead of scrolling internally. */
   min-height: 0;
@@ -358,6 +373,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-muted);
+  color: var(--ink-muted);
 }
 </style>

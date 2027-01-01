@@ -6,6 +6,8 @@ import { useClipboardCopy } from "../composables/useClipboardCopy";
 import { neighborsAt, useDragReorder } from "../composables/useDragReorder";
 
 const props = defineProps<{
+  /** The name of the bucket the prompts are in. */
+  bucketName: string;
   /** Prompts in the currently selected bucket, already position-sorted;
    * undefined until they are loaded. */
   prompts: Prompt[] | undefined;
@@ -157,16 +159,20 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <section class="prompt-list" aria-label="Prompts" data-area="prompts" @keydown="onKeydown">
-    <button
-      ref="newButton"
-      class="prompt-list__new"
-      title="New prompt (n, or Ctrl+N while editing)"
-      aria-keyshortcuts="Control+N"
-      :tabindex="list.length === 0 ? 0 : -1"
-      @click="emit('create')"
-    >
-      + New prompt
-    </button>
+    <div class="prompt-list__head">
+      <h2 class="prompt-list__name">{{ bucketName }}</h2>
+      <span v-if="prompts" class="prompt-list__count">{{ prompts.length }}</span>
+      <button
+        ref="newButton"
+        class="prompt-list__new ma-button ma-button--primary"
+        title="New prompt (n, or Ctrl+N while editing)"
+        aria-keyshortcuts="Control+N"
+        :tabindex="list.length === 0 ? 0 : -1"
+        @click="emit('create')"
+      >
+        + New prompt
+      </button>
+    </div>
     <!-- A grid, so that screen readers pass the single keys on to us. -->
     <div class="prompt-list__items" :role="list.length ? 'grid' : undefined" aria-label="Prompts">
       <PromptCard
@@ -203,16 +209,32 @@ function onKeydown(event: KeyboardEvent) {
   flex-direction: column;
 }
 
-.prompt-list__new {
-  align-self: flex-start;
+/* Name top left and count top right, as on a card. */
+.prompt-list__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   flex-shrink: 0;
-  margin: var(--space-4) var(--space-4) var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
+  margin-bottom: var(--space-3);
+}
+
+.prompt-list__name {
+  margin: 0;
+  font: 600 19px/26px var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-list__count {
+  font: 400 14px/21px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.prompt-list__new {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .prompt-list__items {
@@ -220,8 +242,8 @@ function onKeydown(event: KeyboardEvent) {
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  /* The top leaves room for the focus frame of the first card. */
-  padding: var(--space-1) var(--space-4) var(--space-4);
+  /* Room for the focus frame of the cards, which the scrolling would cut. */
+  padding: var(--space-1) var(--space-1) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -229,6 +251,6 @@ function onKeydown(event: KeyboardEvent) {
 
 .prompt-list__empty {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--ink-muted);
 }
 </style>

@@ -62,7 +62,7 @@ function onKeydown(event: KeyboardEvent) {
     <span :id="`shortcut-${action}`" class="shortcut-field__label">{{ label }}</span>
     <button
       ref="recordButton"
-      class="shortcut-field__keys"
+      class="shortcut-field__keys ma-button ma-button--secondary"
       :class="{ 'shortcut-field__keys--recording': isRecording }"
       :aria-describedby="`shortcut-${action} shortcut-${action}-problem`"
       title="Change"
@@ -74,7 +74,7 @@ function onKeydown(event: KeyboardEvent) {
       <kbd v-else-if="keys">{{ keys }}</kbd>
       <template v-else>Off</template>
     </button>
-    <button v-if="keys && !isRecording" class="shortcut-field__off" @click="use(null)">
+    <button v-if="keys && !isRecording" class="shortcut-field__off ma-button ma-button--ghost" @click="use(null)">
       Turn off
     </button>
     <span v-else-if="isRecording" class="shortcut-field__hint">Esc cancels</span>
@@ -92,27 +92,19 @@ function onKeydown(event: KeyboardEvent) {
   gap: 0 var(--space-3);
 }
 
-.shortcut-field__keys,
-.shortcut-field__off {
-  padding: var(--space-1) var(--space-3);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.shortcut-field__keys:hover,
-.shortcut-field__off:hover {
-  background: var(--color-surface-hover);
+.shortcut-field__keys {
+  justify-content: center;
 }
 
 .shortcut-field__keys--recording {
-  border-color: var(--color-edit);
-  color: var(--color-edit);
+  border-color: var(--support);
+  color: var(--support);
+  background: var(--support-subtle);
 }
 
 .shortcut-field__keys kbd {
   font-family: var(--font-mono);
+  font-weight: 400;
 }
 
 .shortcut-field__off {
@@ -120,15 +112,16 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .shortcut-field__hint {
-  color: var(--color-text-muted);
+  color: var(--ink-muted);
 }
 
 .shortcut-field__problem {
   grid-column: 2 / -1;
   /* Always one line high, so that nothing moves when it appears. */
-  min-height: 1.5em;
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--text-sm);
+  min-height: 16px;
+  margin: var(--space-1) 0;
+  color: var(--critical);
+  font-size: 12px;
+  line-height: 16px;
 }
 </style>

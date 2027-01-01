@@ -61,16 +61,17 @@ quit, choose *File → Quit* or use the menu of the icon in the system tray.
 
 ## Navigate and Edit
 
-promptpad is always in one of two modes. The status bar shows which one by name
-and colour:
+promptpad is always in one of two modes. The status bar shows which one by
+name:
 
-- **Navigate** (green): single keys are commands, for example `d` to duplicate
-  a prompt.
-- **Edit** (amber): you are typing into a text.
+- **Navigate**: single keys are commands, for example `d` to duplicate a
+  prompt.
+- **Edit**: you are typing into a text. The mode in the status bar, the frame
+  of the text and the edge of the window turn teal.
 
 `Enter` or a click into a text starts editing, and `Esc` stops it.
 
-![A prompt with an amber frame while it is edited][edit]
+![A prompt with a teal frame while it is edited][edit]
 
 ## Changing the Order
 

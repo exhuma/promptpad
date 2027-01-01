@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useSettings } from "../composables/useSettings";
 import ShortcutField from "./ShortcutField.vue";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 const props = defineProps<{
   /** Lets the user choose a folder and moves there. Resolves to what
@@ -14,6 +15,7 @@ const props = defineProps<{
 const { settings, loadSettings } = useSettings();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 const note = ref("");
 const problem = ref("");
 const isBusy = ref(false);
@@ -44,17 +46,17 @@ async function copyPath() {
 
 defineExpose({
   open: () => {
-    if (dialogRef.value?.open) return;
+    if (dialog.isOpen()) return;
     note.value = problem.value = "";
-    dialogRef.value?.showModal();
+    dialog.open();
   },
-  isOpen: () => dialogRef.value?.open ?? false,
+  isOpen: dialog.isOpen,
 });
 </script>
 
 <template>
-  <dialog ref="dialogRef" class="settings" aria-labelledby="settings-title">
-    <h2 id="settings-title" class="settings__title">Settings</h2>
+  <dialog ref="dialogRef" class="settings ma-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title" class="settings__title ma-dialog__title">Settings</h2>
     <template v-if="settings">
       <section>
         <h3 class="settings__group">Shortcuts in all applications</h3>
@@ -75,10 +77,10 @@ defineExpose({
         <h3 class="settings__group">Storage folder</h3>
         <code class="settings__path">{{ settings.workspacePath }}</code>
         <div class="settings__buttons">
-          <button class="settings__button" :aria-disabled="isBusy" @click="onChangeFolder">
+          <button class="ma-button ma-button--secondary" :aria-disabled="isBusy" @click="onChangeFolder">
             Choose another folder…
           </button>
-          <button class="settings__button" @click="copyPath">Copy the path</button>
+          <button class="ma-button ma-button--secondary" @click="copyPath">Copy the path</button>
         </div>
         <p class="settings__note">
           An empty folder gets a copy of your data. A folder that already contains promptpad data
@@ -88,73 +90,50 @@ defineExpose({
         <p role="alert" class="settings__result settings__result--problem">{{ problem }}</p>
       </section>
     </template>
-    <form method="dialog" class="settings__close">
-      <button class="settings__button">Close</button>
-    </form>
+    <div class="ma-dialog__foot">
+      <button class="ma-button ma-button--secondary" @click="dialog.close()">Close</button>
+    </div>
   </dialog>
 </template>
 
 <style scoped>
 .settings {
-  width: 44rem;
-  max-width: 94vw;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.settings::backdrop {
-  background: rgb(0 0 0 / 40%);
+  width: min(44rem, calc(100vw - 32px));
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .settings__title {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-lg);
+  margin-bottom: var(--space-4);
 }
 
 .settings__group {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-base);
+  margin: var(--space-4) 0 var(--space-2);
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
 }
 
 .settings__path {
   display: block;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-200);
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
 .settings__buttons {
   display: flex;
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-}
-
-.settings__button {
-  padding: var(--space-1) var(--space-3);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.settings__button:hover {
-  background: var(--color-surface-hover);
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
 }
 
 .settings__note {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.settings__close {
-  margin-top: var(--space-4);
+  color: var(--ink-muted);
 }
 
 .settings__result {
@@ -167,6 +146,6 @@ defineExpose({
 }
 
 .settings__result--problem {
-  color: var(--color-danger);
+  color: var(--critical);
 }
 </style>

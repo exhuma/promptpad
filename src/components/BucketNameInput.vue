@@ -37,7 +37,7 @@ defineExpose({ focus: () => inputRef.value?.focus() });
   <input
     ref="inputRef"
     v-model="name"
-    class="bucket-name"
+    class="bucket-name ma-input"
     aria-label="Bucket name"
     placeholder="Bucket name"
     @keydown.enter="confirm"
@@ -49,10 +49,6 @@ defineExpose({ focus: () => inputRef.value?.focus() });
 <style scoped>
 .bucket-name {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
 }
 
 .bucket-name:focus-visible {

@@ -76,9 +76,12 @@ Decided: Reka UI + hand-written CSS (`module-vue-ui-toolbelt` route 2),
 not Vuetify — Vuetify's Material look reads as enterprise PM/dashboard
 software (Jira/Linear/Notion-adjacent), which this app should avoid; Reka UI's unstyled ARIA-compliant primitives keep the UI a
 plain, unbranded "better Notepad" while still getting correct
-keyboard/focus/ARIA behaviour for free. Design tokens live in
-`src/tokens.css`; component styles are hand-written `<style scoped>` CSS
-per component, no CSS utility framework.
+keyboard/focus/ARIA behaviour for free. The look comes from the
+michel-albert-design system, copied into `src/design/` (its README says
+from where and how to update it; never edit the copies). Component styles
+are hand-written `<style scoped>` CSS per component that reads its tokens
+(`--ink`, `--surface-200`, `--accent`, ...) and its `ma-` classes, no CSS
+utility framework.
 
 Note: the `reka-ui` package itself is **not** an installed dependency yet
 — the UI is all semantic HTML, and the dialogs use the native `<dialog>`.

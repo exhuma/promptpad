@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 defineProps<{
   /** The question, e.g. `Delete “Inbox”?` */
@@ -11,12 +12,13 @@ defineProps<{
 }>();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 let answer: ((isConfirmed: boolean) => void) | undefined;
 
 /** Opens the dialog and resolves to the user's answer. Escape is a no. */
 function ask(): Promise<boolean> {
   dialogRef.value!.returnValue = "";
-  dialogRef.value!.showModal();
+  dialog.open();
   return new Promise((resolve) => (answer = resolve));
 }
 
@@ -25,65 +27,34 @@ function onClose() {
   answer = undefined;
 }
 
-defineExpose({ ask, isOpen: () => dialogRef.value?.open ?? false });
+defineExpose({ ask, isOpen: dialog.isOpen });
 </script>
 
 <template>
   <dialog
     ref="dialogRef"
-    class="confirm"
+    class="confirm ma-dialog"
     role="alertdialog"
     aria-labelledby="confirm-question"
     aria-describedby="confirm-consequence"
     @close="onClose"
   >
-    <h2 id="confirm-question" class="confirm__question">{{ question }}</h2>
-    <p id="confirm-consequence">{{ consequence }}</p>
-    <form method="dialog" class="confirm__buttons">
+    <h2 id="confirm-question" class="confirm__question ma-dialog__title">{{ question }}</h2>
+    <p id="confirm-consequence" class="ma-dialog__text">{{ consequence }}</p>
+    <div class="ma-dialog__foot">
       <!-- The safe answer has the focus, so a stray Enter does no harm. -->
-      <button value="cancel" class="confirm__button" autofocus>Cancel</button>
-      <button value="confirm" class="confirm__button confirm__button--danger">{{ action }}</button>
-    </form>
+      <button class="ma-button ma-button--secondary" autofocus @click="dialog.close('cancel')">
+        Cancel
+      </button>
+      <button class="ma-button ma-button--danger" @click="dialog.close('confirm')">
+        {{ action }}
+      </button>
+    </div>
   </dialog>
 </template>
 
 <style scoped>
-.confirm {
-  max-width: 26rem;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.confirm::backdrop {
-  background: rgb(0 0 0 / 40%);
-}
-
 .confirm__question {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
   overflow-wrap: anywhere;
-}
-
-.confirm__buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.confirm__button {
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.confirm__button--danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: var(--color-accent-contrast);
 }
 </style>

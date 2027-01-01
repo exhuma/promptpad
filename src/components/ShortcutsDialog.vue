@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useSettings } from "../composables/useSettings";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 const { settings } = useSettings();
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 
 const groups = computed<{ title: string; shortcuts: [keys: string, action: string][] }[]>(() => [
   {
@@ -57,16 +59,16 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
 // focus back to where it was.
 defineExpose({
   open: () => {
-    if (!dialogRef.value?.open) dialogRef.value?.showModal();
+    if (!dialog.isOpen()) dialog.open();
   },
-  isOpen: () => dialogRef.value?.open ?? false,
+  isOpen: dialog.isOpen,
 });
 </script>
 
 <template>
-  <dialog ref="dialogRef" class="shortcuts" aria-labelledby="shortcuts-title">
+  <dialog ref="dialogRef" class="shortcuts ma-dialog" aria-labelledby="shortcuts-title">
     <!-- Takes the focus, so that a long list opens at its top. -->
-    <h2 id="shortcuts-title" class="shortcuts__title" tabindex="-1" autofocus>Keyboard shortcuts</h2>
+    <h2 id="shortcuts-title" class="shortcuts__title ma-dialog__title" tabindex="-1" autofocus>Keyboard shortcuts</h2>
     <div class="shortcuts__groups">
       <section v-for="group in groups" :key="group.title" class="shortcuts__section">
         <h3 class="shortcuts__group">{{ group.title }}</h3>
@@ -80,29 +82,21 @@ defineExpose({
         </dl>
       </section>
     </div>
-    <form method="dialog">
-      <button class="shortcuts__close">Close</button>
-    </form>
+    <div class="ma-dialog__foot">
+      <button class="ma-button ma-button--secondary" @click="dialog.close()">Close</button>
+    </div>
   </dialog>
 </template>
 
 <style scoped>
 .shortcuts {
-  max-width: 54rem;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.shortcuts::backdrop {
-  background: rgb(0 0 0 / 40%);
+  width: min(54rem, calc(100vw - 32px));
+  font-size: 14px;
+  line-height: 21px;
 }
 
 .shortcuts__title {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-lg);
+  margin-bottom: var(--space-4);
 }
 
 .shortcuts__title:focus {
@@ -111,7 +105,7 @@ defineExpose({
 
 .shortcuts__groups {
   columns: 2 22rem;
-  column-gap: var(--space-8);
+  column-gap: var(--space-6);
 }
 
 .shortcuts__section {
@@ -119,15 +113,18 @@ defineExpose({
 }
 
 .shortcuts__group {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
+  margin: 0 0 var(--space-2);
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
 }
 
 .shortcuts__list {
   display: grid;
   grid-template-columns: 9.5rem 1fr;
-  gap: 0 var(--space-3);
-  margin: 0 0 var(--space-4);
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-5);
 }
 
 .shortcuts__list dd {
@@ -136,14 +133,5 @@ defineExpose({
 
 .shortcuts__list kbd {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.shortcuts__close {
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 </style>

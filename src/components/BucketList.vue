@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Bucket } from "../types/domain";
 import { focusSettled, isTextField } from "../composables/useFocusAreas";
 import BucketCreateButton from "./BucketCreateButton.vue";
 import BucketNameInput from "./BucketNameInput.vue";
+import { moveMark } from "../design/components.mjs";
 
 const props = defineProps<{
   /** All non-archived buckets, in creation order. */
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>();
 
 const listRef = ref<HTMLUListElement | null>(null);
+const markRef = ref<HTMLElement | null>(null);
 /** The bucket that shows a text field in place of its name. */
 const renamingId = ref<string | null>(null);
 const createButton = ref<InstanceType<typeof BucketCreateButton> | null>(null);
@@ -54,6 +56,34 @@ async function finishRenaming(bucket: Bucket, name: string) {
 }
 
 defineExpose({ focusPane, startCreating, startRenaming });
+
+/** Puts the tinted field on the selected bucket. It stretches there from
+ * the one before, unless *animate* is false. */
+function placeMark(animate: boolean) {
+  const mark = markRef.value;
+  const selected = listRef.value?.querySelector<HTMLElement>("[aria-selected=true]");
+  if (!mark) return;
+  if (selected) moveMark(mark, selected, animate);
+  else mark.removeAttribute("style");
+}
+
+let isPlaced = false;
+watch(
+  () => [props.selectedBucketId, props.buckets],
+  () => {
+    placeMark(isPlaced);
+    isPlaced = Boolean(props.selectedBucketId);
+  },
+  { flush: "post" },
+);
+
+const resize = new ResizeObserver(() => placeMark(false));
+onMounted(() => {
+  placeMark(false);
+  isPlaced = Boolean(props.selectedBucketId);
+  resize.observe(listRef.value!);
+});
+onUnmounted(() => resize.disconnect());
 
 function deleteSelected() {
   const bucket = props.buckets.find((candidate) => candidate.id === props.selectedBucketId);
@@ -111,7 +141,11 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <nav class="bucket-list" aria-label="Buckets" data-area="buckets" @keydown="onKeydown">
+  <nav class="bucket-list ma-card" aria-label="Buckets" data-area="buckets" @keydown="onKeydown">
+    <div class="ma-card__head">
+      <h2 class="ma-card__name">Buckets</h2>
+      <span class="ma-card__count">{{ buckets.length }}</span>
+    </div>
     <!-- One Tab stop; the arrow keys go through the buckets. -->
     <ul
       ref="listRef"
@@ -119,6 +153,7 @@ function onKeydown(event: KeyboardEvent) {
       role="listbox"
       aria-label="Buckets"
     >
+      <li ref="markRef" class="ma-mark ma-mark--field" role="presentation" aria-hidden="true" />
       <li
         v-for="bucket in buckets"
         :key="bucket.id"
@@ -161,30 +196,31 @@ function onKeydown(event: KeyboardEvent) {
 
 <style scoped>
 .bucket-list {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border-right: 1px solid var(--color-border);
-  min-width: 200px;
+  width: 240px;
+  flex-shrink: 0;
+  margin-bottom: var(--space-4);
 }
 
 .bucket-list__items {
+  /* The field that marks the selection is placed relative to the list. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
+  /* Pushes the actions to the bottom of the card. */
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .bucket-list__item {
+  position: relative;
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -193,37 +229,37 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .bucket-list__item:focus {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   /* Inside, because the scrolling list would cut it off. */
   outline-offset: -2px;
 }
 
-.bucket-list__item:hover {
-  background: var(--color-surface-hover);
+.bucket-list__item:hover:not(.bucket-list__item--active) {
+  background: var(--surface-300);
+}
+
+/* The selection: the travelling field behind it, and the name in weight
+   600. */
+.bucket-list__item--active {
+  font-weight: 600;
 }
 
 .bucket-list__delete {
   padding: var(--space-1) var(--space-3);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
   text-align: left;
   cursor: pointer;
 }
 
 .bucket-list__delete:hover:enabled {
-  color: var(--color-danger);
+  color: var(--critical);
 }
 
 .bucket-list__delete:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.bucket-list__item--active {
-  background: var(--color-surface);
-  font-weight: 600;
 }
 </style>
