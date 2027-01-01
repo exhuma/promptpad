@@ -90,6 +90,20 @@ mouse.
 promptpad remembers which prompts are collapsed. Editing a collapsed prompt
 expands it. Copying and duplicating always use the full text.
 
+## Searching
+
+Press `Ctrl+K` or choose *Edit → Search Prompts* to search the prompts of all
+buckets. Type a part of the text; upper and lower case don't matter. Each
+prompt that contains it shows with its title, its bucket and the text around
+the first match.
+
+Press `↑` or `↓` to choose a prompt and `Enter` to open it in its bucket, or
+click it. `Esc` closes the search and takes you back to where you were.
+`Ctrl+K` does not work while you edit a text: press `Esc` first, or use the
+menu.
+
+Deleted prompts and buckets are not searched.
+
 ## Renaming a Bucket
 
 Press `F2` in the list of buckets, or choose *Edit → Rename Bucket*. `Enter`
@@ -162,6 +176,7 @@ two in the settings.
 | `F10` | Open the menu |
 | `Ctrl+,` | Settings |
 | `Ctrl+N` | New prompt, also while editing |
+| `Ctrl+K` | Search the prompts of all buckets |
 | `u` or `Ctrl+Z` | Undo deletes, moves, renames, duplicates and new prompts |
 | `U` or `Ctrl+Shift+Z` | Redo |
 | `?` or `F1` | Show the shortcuts |

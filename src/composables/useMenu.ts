@@ -16,7 +16,8 @@ export type MenuCommand =
   | "delete-prompt"
   | "rename-bucket"
   | "delete-bucket"
-  | "shortcuts";
+  | "shortcuts"
+  | "search";
 
 /** Runs `onCommand` for each menu entry the user chooses, and greys out the
  * ones that `enabled` says would do nothing. */

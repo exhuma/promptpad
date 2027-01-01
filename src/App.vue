@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import BucketList from "./components/BucketList.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import PromptList from "./components/PromptList.vue";
+import SearchDialog, { type SearchEntry } from "./components/SearchDialog.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import ShortcutsDialog from "./components/ShortcutsDialog.vue";
 import StatusBar from "./components/StatusBar.vue";
@@ -31,6 +32,7 @@ const {
   reopenWorkspace,
   changeFolder,
   selectBucket,
+  loadAllPrompts,
   setCollapsed,
   createBucket,
   renameBucket,
@@ -53,13 +55,14 @@ const { checkForUpdate } = useUpdateCheck();
 const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
 const promptList = ref<InstanceType<typeof PromptList> | null>(null);
 const shortcutsDialog = ref<InstanceType<typeof ShortcutsDialog> | null>(null);
+const searchDialog = ref<InstanceType<typeof SearchDialog> | null>(null);
 
 const settingsDialog = ref<InstanceType<typeof SettingsDialog> | null>(null);
 const missingView = ref<InstanceType<typeof WorkspaceMissing> | null>(null);
 const deleteDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null);
 
 function isDialogOpen(): boolean {
-  const dialogs = [shortcutsDialog, settingsDialog, deleteDialog];
+  const dialogs = [shortcutsDialog, settingsDialog, deleteDialog, searchDialog];
   return dialogs.some((dialog) => dialog.value?.isOpen());
 }
 
@@ -180,6 +183,25 @@ async function onReplaceFolder() {
   focusArea("prompts");
 }
 
+const searchEntries = computed<SearchEntry[]>(() =>
+  buckets.value.flatMap((bucket) =>
+    (promptsByBucket[bucket.id] ?? []).map((prompt) => ({ prompt, bucketName: bucket.name })),
+  ),
+);
+
+function openSearch() {
+  searchDialog.value?.open();
+  // Buckets that were never opened have no prompts loaded yet.
+  void loadAllPrompts();
+}
+
+/** Opens the chosen prompt in its bucket. A collapsed one stays so. */
+async function onSearchChoose(prompt: Prompt) {
+  if (selectedBucketId.value !== prompt.bucket_id) await selectBucket(prompt.bucket_id);
+  await nextTick();
+  promptList.value?.focusCard(prompt.id);
+}
+
 /** The prompt a menu entry is about: the one that had the focus last. */
 function currentPrompt(): Prompt | undefined {
   return currentPrompts.value?.find((prompt) => prompt.id === promptList.value?.currentId());
@@ -212,6 +234,7 @@ const menuActions: Record<MenuCommand, () => unknown> = {
   "rename-bucket": () => bucketList.value?.startRenaming(),
   "delete-bucket": () => selectedBucket.value && onDeleteBucket(selectedBucket.value),
   shortcuts: () => shortcutsDialog.value?.open(),
+  search: openSearch,
 };
 
 useMenu(
@@ -224,6 +247,7 @@ useMenu(
     return {
       "new-prompt": isReady,
       "new-bucket": isReady,
+      search: isReady,
       undo: isEditing.value || canUndo.value,
       redo: isEditing.value || canRedo.value,
       "copy-prompt": hasPrompt,
@@ -271,6 +295,7 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
 
   if (key === (ctrl ? "z" : "u")) return () => onStepHistory(event.shiftKey ? "redo" : "undo");
   if (key === "?" && !ctrl) return () => shortcutsDialog.value?.open();
+  if (key === "k" && ctrl && !event.shiftKey) return openSearch;
   return null;
 }
 
@@ -352,6 +377,12 @@ onUnmounted(() => {
       @retry-save="onRetrySave"
     />
     <ShortcutsDialog ref="shortcutsDialog" />
+    <SearchDialog
+      ref="searchDialog"
+      :entries="searchEntries"
+      :text-of="currentText"
+      @choose="onSearchChoose"
+    />
     <SettingsDialog ref="settingsDialog" :change-folder="changeFolder" />
     <ConfirmDialog
       ref="deleteDialog"

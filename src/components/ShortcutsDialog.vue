@@ -17,6 +17,7 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
       ["F10", "Open the menu"],
       ["Ctrl+,", "Settings"],
       ["Ctrl+N", "New prompt, also while editing"],
+      ["Ctrl+K", "Search the prompts of all buckets"],
       ["u or Ctrl+Z", "Undo deletes, moves, renames, duplicates and new prompts"],
       ["U or Ctrl+Shift+Z", "Redo"],
       ["? or F1", "Show this list"],

@@ -47,6 +47,15 @@ async function selectBucket(bucketId: string): Promise<void> {
   });
 }
 
+/** Loads the prompts of the buckets that were not opened yet, for the
+ * search across all buckets. */
+async function loadAllPrompts(): Promise<void> {
+  const missing = buckets.value.filter((bucket) => !promptsByBucket[bucket.id]);
+  await attempt("Could not load the prompts to search", async () => {
+    await Promise.all(missing.map((bucket) => refreshPrompts(bucket.id)));
+  });
+}
+
 async function createBucket(name: string): Promise<void> {
   let created: Bucket | undefined;
   await attempt("Could not create the bucket", async () => {
@@ -324,6 +333,7 @@ export function useWorkspace() {
     reopenWorkspace,
     changeFolder,
     selectBucket,
+    loadAllPrompts,
     createBucket,
     renameBucket,
     deleteBucket,
