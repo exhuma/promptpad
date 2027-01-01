@@ -17,6 +17,17 @@ tasks:
       - npm ci
       - cargo fetch
 
+  build:
+    desc: >-
+      Make a local release build, without installers. Start it with
+      ./target/release/promptpad; on Wayland run "task desktop:install"
+      once, so the window gets its icon.
+    preconditions:
+      - sh: test -d node_modules
+        msg: "The npm packages are missing, run: task develop"
+    cmds:
+      - npm run tauri build -- --no-bundle
+
   develop:system:
     desc: Check that the Linux system libraries from SETUP.md are installed.
     platforms: [linux]

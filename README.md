@@ -31,6 +31,7 @@ are installed, run the following:
 ```sh
 task develop                   # check the setup, install the dependencies
 npm run tauri dev              # run the application
+task build                     # make a local release build
 cargo test -p promptpad-core   # run the tests of the storage engine
 ```
 
@@ -40,7 +41,7 @@ no automated tests. [AGENTS.md][agents] describes the layout of the repository
 and the decisions behind it.
 
 Wayland desktops find the icon of a window through an installed menu entry. To
-see it with a local release build (`npm run tauri build -- --no-bundle`), run
+see it with a local release build (`task build`), run
 `task desktop:install`. Run `task desktop:remove` before you install the `.deb`,
 because the local entry would hide the one from the package.
 
