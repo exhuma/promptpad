@@ -53,6 +53,10 @@ at the top, which is the one that you used last. Press `Ctrl+Tab` to choose
 the next bucket, or `Ctrl+Shift+Tab` for the previous one. The cursor stays in
 the text. `Shift+Tab` moves to the list of buckets instead.
 
+The text is Markdown, styled as in the main window, and the keys for lists
+work the same (see "Markdown" below). In a list, `Tab` and `Shift+Tab`
+move the item in and out.
+
 `Esc` closes the window without saving. The text is still there the next time,
 until you save it or quit promptpad.
 
