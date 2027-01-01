@@ -29,7 +29,7 @@ application, and what doesn't work yet.
 are installed, run the following:
 
 ```sh
-npm install
+task develop                   # check the setup, install the dependencies
 npm run tauri dev              # run the application
 cargo test -p promptpad-core   # run the tests of the storage engine
 ```
