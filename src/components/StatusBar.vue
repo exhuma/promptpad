@@ -37,7 +37,7 @@ const shownError = computed(() =>
 
 <template>
   <footer class="status-bar" :class="{ 'status-bar--edit': isEditing }" data-area="status">
-    <span class="status-bar__mode">{{ isEditing ? "Edit" : "Navigate" }}</span>
+    <span class="status-bar__mode ma-tag">{{ isEditing ? "Edit" : "Navigate" }}</span>
     <span class="status-bar__hint" :title="hint">{{ hint }}</span>
     <!-- Both regions always exist: screen readers only announce changes
          inside a live region that was there before the change. -->
@@ -62,31 +62,25 @@ const shownError = computed(() =>
   height: 2rem;
   flex-shrink: 0;
   padding: 0 var(--space-3);
-  border-top: 2px solid var(--color-accent);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  border-top: 1px solid var(--line);
+  background: var(--surface-200);
+  font-size: 12px;
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
-.status-bar--edit {
-  border-top-color: var(--color-edit);
-}
-
+/* Navigate is where the app rests; Edit is switched on, in the support
+   colour, with the same word width so nothing next to it moves. */
 .status-bar__mode {
   flex-shrink: 0;
-  /* The same width for both words, so nothing next to it moves. */
-  width: 5rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-weight: 600;
-  text-align: center;
+  justify-content: center;
+  width: 6rem;
 }
 
 .status-bar--edit .status-bar__mode {
-  background: var(--color-edit);
-  color: var(--color-edit-contrast);
+  color: var(--support);
+  border-color: var(--support);
+  background: var(--support-subtle);
 }
 
 .status-bar__hint,
@@ -103,25 +97,27 @@ const shownError = computed(() =>
 }
 
 .status-bar__error {
-  color: var(--color-danger);
+  color: var(--critical);
   user-select: text;
 }
 
 .status-bar__message {
-  color: var(--color-text);
+  color: var(--ink);
 }
 
 .status-bar__action {
   flex-shrink: 0;
+  height: 24px;
   padding: 0 var(--space-2);
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .status-bar__action:hover {
-  background: var(--color-surface-hover);
+  background: var(--surface-300);
 }
 </style>

@@ -53,19 +53,20 @@ defineExpose({ startCreating, focus: () => (inputRef.value ?? buttonRef.value)?.
 </template>
 
 <style scoped>
+/* Outlined like a free slot: there is room for one more. */
 .bucket-create__button {
   width: 100%;
   padding: var(--space-2) var(--space-3);
   background: transparent;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
   cursor: pointer;
   text-align: left;
 }
 
 .bucket-create__button:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+  background: var(--surface-300);
+  color: var(--ink);
 }
 </style>

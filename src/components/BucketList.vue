@@ -111,7 +111,11 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <nav class="bucket-list" aria-label="Buckets" data-area="buckets" @keydown="onKeydown">
+  <nav class="bucket-list ma-card" aria-label="Buckets" data-area="buckets" @keydown="onKeydown">
+    <div class="ma-card__head">
+      <h2 class="ma-card__name">Buckets</h2>
+      <span class="ma-card__count">{{ buckets.length }}</span>
+    </div>
     <!-- One Tab stop; the arrow keys go through the buckets. -->
     <ul
       ref="listRef"
@@ -161,30 +165,28 @@ function onKeydown(event: KeyboardEvent) {
 
 <style scoped>
 .bucket-list {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border-right: 1px solid var(--color-border);
-  min-width: 200px;
+  width: 240px;
+  flex-shrink: 0;
+  margin-bottom: var(--space-4);
 }
 
 .bucket-list__items {
   list-style: none;
   margin: 0;
   padding: 0;
+  /* Pushes the actions to the bottom of the card. */
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .bucket-list__item {
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
@@ -193,37 +195,38 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .bucket-list__item:focus {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   /* Inside, because the scrolling list would cut it off. */
   outline-offset: -2px;
 }
 
 .bucket-list__item:hover {
-  background: var(--color-surface-hover);
+  background: var(--surface-300);
+}
+
+/* The selection: a tinted field, and the name in weight 600. */
+.bucket-list__item--active,
+.bucket-list__item--active:hover {
+  background: var(--accent-subtle);
+  font-weight: 600;
 }
 
 .bucket-list__delete {
   padding: var(--space-1) var(--space-3);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
   text-align: left;
   cursor: pointer;
 }
 
 .bucket-list__delete:hover:enabled {
-  color: var(--color-danger);
+  color: var(--critical);
 }
 
 .bucket-list__delete:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.bucket-list__item--active {
-  background: var(--color-surface);
-  font-weight: 600;
 }
 </style>

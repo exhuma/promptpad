@@ -125,32 +125,31 @@ defineExpose({ focusCard, editText });
 
 <style scoped>
 .prompt-card {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  padding: var(--space-3);
+  background: var(--surface-200);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   position: relative;
 }
 
 .prompt-card:focus,
 .prompt-card:focus-within {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
 
-/* Edit mode: the colour of the status bar's badge, a thicker frame and the
-   background of a text field. */
+/* Edit mode is switched on by the user: the support colour, as in the
+   status bar and at the edge of the window. */
 .prompt-card:has(.prompt-card__text:focus) {
-  outline: 3px solid var(--color-edit);
-  background: var(--color-bg);
+  outline-color: var(--support);
 }
 
 .prompt-card--drop-before {
-  border-top: 2px solid var(--color-accent);
+  border-top: 2px solid var(--accent);
 }
 
 .prompt-card--drop-after {
-  border-bottom: 2px solid var(--color-accent);
+  border-bottom: 2px solid var(--accent);
 }
 
 .prompt-card__header {
@@ -162,8 +161,8 @@ defineExpose({ focusCard, editText });
 }
 
 .prompt-card__title {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -178,15 +177,17 @@ defineExpose({ focusCard, editText });
 .prompt-card__copy,
 .prompt-card__delete {
   flex-shrink: 0;
-  padding: var(--space-1) var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font: 600 12px/16px var(--font-sans);
   cursor: pointer;
-  font-size: var(--text-sm);
   transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
+    background-color var(--motion-fade),
+    border-color var(--motion-fade),
+    color var(--motion-fade);
 }
 
 .prompt-card__copy {
@@ -195,13 +196,13 @@ defineExpose({ focusCard, editText });
 }
 
 .prompt-card__copy:hover {
-  background: var(--color-surface-hover);
+  background: var(--surface-300);
 }
 
 .prompt-card__delete:hover {
-  background: var(--color-danger);
-  color: var(--color-accent-contrast);
-  border-color: var(--color-danger);
+  background: var(--critical-subtle);
+  border-color: var(--critical);
+  color: var(--critical);
 }
 
 .prompt-card__text {
@@ -215,14 +216,19 @@ defineExpose({ focusCard, editText });
   resize: vertical;
   border: none;
   background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
+  font: 400 14px/21px var(--font-mono);
   padding: 0;
 }
 
 /* The card shows the focus instead, see above. */
 .prompt-card__text:focus {
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-card__copy,
+  .prompt-card__delete {
+    transition: none;
+  }
 }
 </style>

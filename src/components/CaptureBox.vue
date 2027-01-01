@@ -121,7 +121,7 @@ function onKeydown(event: KeyboardEvent) {
       <select
         id="capture-bucket-select"
         v-model="selectedBucketId"
-        class="capture-box__bucket-select"
+        class="capture-box__bucket-select ma-input"
         :disabled="buckets.length === 0"
         @change="onBucketChange"
       >
@@ -134,7 +134,7 @@ function onKeydown(event: KeyboardEvent) {
     <textarea
       ref="textareaRef"
       v-model="text"
-      class="capture-box__text"
+      class="capture-box__text ma-input"
       aria-label="Prompt text"
       aria-describedby="capture-hint"
       placeholder="Capture a thought…"
@@ -164,40 +164,34 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--ink-muted);
 }
 
+/* Native select lists are opaque flyouts already, as the rules ask. */
 .capture-box__bucket-select {
   flex: 1;
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: var(--text-sm);
+  height: 32px;
+  padding: 0 var(--space-2);
 }
 
 .capture-box__text {
   flex: 1;
   min-height: 0;
   width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
-  background: var(--color-surface);
+  height: auto;
   font-family: var(--font-mono);
   resize: none;
 }
 
 .capture-box__footer {
-  height: 1.25rem;
+  height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
 }
 
 .capture-box__footer kbd {
@@ -205,10 +199,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .capture-box__error {
-  color: var(--color-danger);
+  color: var(--critical);
 }
 
 .capture-box__saved {
-  color: var(--color-accent);
+  color: var(--good);
 }
 </style>

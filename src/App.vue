@@ -308,6 +308,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
         v-if="selectedBucketId"
         ref="promptList"
         :key="selectedBucketId"
+        :bucket-name="selectedBucket?.name ?? ''"
         :prompts="currentPrompts"
         :text-of="currentText"
         @create="onCreate"
@@ -348,6 +349,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 .app__main {
   display: flex;
   flex: 1;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) 0;
   /* Without this, flex children with their own scroll areas (PromptList)
      would grow instead of scrolling internally. */
   min-height: 0;
@@ -358,6 +361,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-muted);
+  color: var(--ink-muted);
 }
 </style>
