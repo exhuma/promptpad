@@ -10,6 +10,8 @@ export interface Settings {
   workspacePath: string;
   /** Why the storage folder can't be used, or null if it is open. */
   workspaceProblem: string | null;
+  /** Whether promptpad asks GitHub for a newer release on start. */
+  checkForUpdates: boolean;
   /** What went wrong at startup. */
   problems: string[];
 }

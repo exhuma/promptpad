@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useSettings } from "../composables/useSettings";
 import ShortcutField from "./ShortcutField.vue";
 import { useBackdropDialog } from "../composables/useBackdropDialog";
+import { useUpdateCheck } from "../composables/useUpdateCheck";
 
 const props = defineProps<{
   /** Lets the user choose a folder and moves there. Resolves to what
@@ -13,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const { settings, loadSettings } = useSettings();
+const { update, openReleasePage } = useUpdateCheck();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const dialog = useBackdropDialog(dialogRef);
@@ -41,6 +44,26 @@ async function copyPath() {
     note.value = "Copied the path.";
   } catch (err) {
     problem.value = `Could not copy the path: ${err}`;
+  }
+}
+
+async function setCheckForUpdates(event: Event) {
+  const enabled = (event.target as HTMLInputElement).checked;
+  problem.value = "";
+  try {
+    await invoke("set_check_for_updates", { enabled });
+  } catch (err) {
+    problem.value = `The setting was not saved: ${err}`;
+  }
+  await loadSettings();
+}
+
+async function onOpenRelease() {
+  problem.value = "";
+  try {
+    await openReleasePage();
+  } catch (err) {
+    problem.value = `Could not open the release page: ${err}`;
   }
 }
 
@@ -86,9 +109,21 @@ defineExpose({
           An empty folder gets a copy of your data. A folder that already contains promptpad data
           is opened as it is.
         </p>
-        <p role="status" class="settings__result">{{ note }}</p>
-        <p role="alert" class="settings__result settings__result--problem">{{ problem }}</p>
       </section>
+      <section>
+        <h3 class="settings__group">New versions</h3>
+        <label class="settings__check">
+          <input type="checkbox" :checked="settings.checkForUpdates" @change="setCheckForUpdates" />
+          Check for new versions on start (asks GitHub)
+        </label>
+        <div v-if="update" class="settings__buttons">
+          <button class="ma-button ma-button--secondary" @click="onOpenRelease">
+            Open the page of promptpad {{ update.version }}
+          </button>
+        </div>
+      </section>
+      <p role="status" class="settings__result">{{ note }}</p>
+      <p role="alert" class="settings__result settings__result--problem">{{ problem }}</p>
     </template>
     <div class="ma-dialog__foot">
       <button class="ma-button ma-button--secondary" @click="dialog.close()">Close</button>
@@ -129,6 +164,13 @@ defineExpose({
   display: flex;
   gap: var(--space-3);
   margin: var(--space-3) 0;
+}
+
+.settings__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
 }
 
 .settings__note {

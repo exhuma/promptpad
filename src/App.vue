@@ -14,6 +14,7 @@ import { useClipboardCopy } from "./composables/useClipboardCopy";
 import { useMenu, type MenuCommand } from "./composables/useMenu";
 import { useSettings } from "./composables/useSettings";
 import { useStatus } from "./composables/useStatus";
+import { useUpdateCheck } from "./composables/useUpdateCheck";
 import { useWorkspace } from "./composables/useWorkspace";
 import type { Bucket, Prompt } from "./types/domain";
 import { createEdge, type Edge } from "./design/components.mjs";
@@ -47,6 +48,7 @@ const {
 const { settings } = useSettings();
 const { attempt, notify } = useStatus();
 const { copyPrompt } = useClipboardCopy();
+const { checkForUpdate } = useUpdateCheck();
 
 const bucketList = ref<InstanceType<typeof BucketList> | null>(null);
 const promptList = ref<InstanceType<typeof PromptList> | null>(null);
@@ -292,6 +294,8 @@ onMounted(async () => {
   edge = createEdge(appRef.value!, BACKDROP);
   window.addEventListener("keydown", onKeydown);
   await initWorkspace();
+  // In the background: nothing waits for GitHub.
+  if (settings.value?.checkForUpdates) void checkForUpdate();
   await nextTick();
   if (document.activeElement === document.body) focusArea("prompts");
 });

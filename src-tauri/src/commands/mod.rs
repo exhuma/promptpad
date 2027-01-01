@@ -6,4 +6,5 @@
 pub mod bucket_commands;
 pub mod prompt_commands;
 pub mod settings_commands;
+pub mod update_commands;
 pub mod workspace_commands;

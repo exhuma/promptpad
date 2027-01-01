@@ -26,6 +26,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let state = AppState::load(app.handle())?;
             state.report(hotkey::register_all(app.handle(), &state.settings()));
@@ -71,6 +72,8 @@ pub fn run() {
             commands::settings_commands::pick_folder,
             commands::settings_commands::change_workspace,
             commands::settings_commands::reopen_workspace,
+            commands::settings_commands::set_check_for_updates,
+            commands::update_commands::newer_release,
             menu::set_menu_state,
             menu::quit,
         ])

@@ -18,6 +18,8 @@ pub struct Settings {
     pub main_window_shortcut: Option<String>,
     /// `None` stands for the default folder of the operating system.
     pub workspace_dir: Option<PathBuf>,
+    /// Whether promptpad asks GitHub for a newer release on start.
+    pub check_for_updates: bool,
 }
 
 impl Default for Settings {
@@ -26,6 +28,7 @@ impl Default for Settings {
             capture_shortcut: Some("Ctrl+Shift+Space".to_string()),
             main_window_shortcut: Some("Ctrl+Alt+P".to_string()),
             workspace_dir: None,
+            check_for_updates: true,
         }
     }
 }

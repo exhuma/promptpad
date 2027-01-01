@@ -140,6 +140,13 @@ Install the newer version again in this case.
 > promptpad on one of them at a time. Otherwise, one computer may overwrite the
 > changes of the other.
 
+**New versions**: on start, promptpad asks GitHub whether a newer version is
+out, test versions included. If there is one, the status bar says so, for
+example "promptpad 2027.1.2 is available". Click it, or reach it with `Tab`,
+to open its page in your browser. The settings have the same button. Nothing
+is installed for you, and none of your data goes with the request. Clear
+"Check for new versions on start" to turn this off.
+
 ## All Shortcuts
 
 Press `?` to see this list in the application. On macOS, use `Cmd` in place of
