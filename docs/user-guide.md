@@ -41,30 +41,6 @@ All of this works with the mouse as well. The menu bar contains the most
 important actions. To open it with the keyboard, press `F10`. You can also read
 this guide in promptpad, with *Help → User Guide*.
 
-## Quick Capture
-
-Press `Ctrl+Shift+Space` in any application to open a small window on top of
-your work:
-
-![The quick capture window with a bucket and a text field][capture]
-
-Type the prompt and press `Ctrl+Enter` to save it. It goes into the bucket shown
-at the top, which is the one that you used last. Press `Ctrl+Tab` to choose
-the next bucket, or `Ctrl+Shift+Tab` for the previous one. The cursor stays in
-the text. `Shift+Tab` moves to the list of buckets instead.
-
-The text is Markdown, styled as in the main window, and the keys for lists
-work the same (see "Markdown" below). In a list, `Tab` and `Shift+Tab`
-move the item in and out.
-
-`Esc` closes the window without saving. The text is still there the next time,
-until you save it or quit promptpad.
-
-Quick capture only works while promptpad is running. For this reason, closing
-the main window, with its button or with `Esc`, does not quit it. Press
-`Ctrl+Alt+P` to get the window back. To
-quit, choose *File → Quit* or use the menu of the icon in the system tray.
-
 ## Navigate and Edit
 
 promptpad is always in one of two modes. The status bar shows which one by
@@ -77,7 +53,7 @@ name:
 
 `Enter` or a click into a text starts editing, and `Esc` stops it.
 
-![A prompt with a teal frame while it is edited][edit]
+![A prompt with a teal frame and styled Markdown while it is edited][edit]
 
 ## Markdown
 
@@ -89,12 +65,35 @@ and other marks stay in the text, only dimmed. Links are not clickable.
 In a list, `Enter` starts the next item, with the next number or an empty
 `- [ ]` box. `Enter` on an empty item ends the list. `Tab` moves an item in
 under the one above, and `Shift+Tab` moves it back out. In a list, `Tab`
-stays in the text even when the item cannot move; press `Esc` first to leave
-it. Outside a list, `Enter` is a plain new line and `Tab` switches between
-buckets and prompts as usual.
+stays in the text even when the item cannot move. Press `Esc` first to leave
+the text. Outside a list, `Enter` is a plain new line and `Tab` switches
+between buckets and prompts as usual.
 
 Copying gives you the text exactly as you typed it, marks included, so your
 agent gets plain Markdown.
+
+## Quick Capture
+
+Press `Ctrl+Shift+Space` in any application to open a small window on top of
+your work:
+
+![The quick capture window with a bucket and a text field][capture]
+
+Type the prompt and press `Ctrl+Enter` to save it. It goes into the bucket shown
+at the top, which is the one that you used last. Press `Ctrl+Tab` to choose
+the next bucket, or `Ctrl+Shift+Tab` for the previous one. The cursor stays in
+the text.
+
+The text is Markdown, and the keys for lists work as in the main window (see
+"Markdown" above). Outside a list, `Shift+Tab` moves to the list of buckets.
+
+`Esc` closes the window without saving, also in the middle of a list. The text
+is still there the next time, until you save it or quit promptpad.
+
+Quick capture only works while promptpad is running. For this reason, closing
+the main window, with its button or with `Esc`, does not quit it. Press
+`Ctrl+Alt+P` to get the window back. To quit, choose *File → Quit* or use the
+menu of the icon in the system tray.
 
 ## Changing the Order
 
@@ -114,9 +113,11 @@ expands it. Copying and duplicating always use the full text.
 ## Searching
 
 Press `Ctrl+K` or choose *Edit → Search Prompts* to search the prompts of all
-buckets. Type a part of the text; upper and lower case don't matter. Each
+buckets. Type a part of the text. Upper and lower case don't matter. Each
 prompt that contains it shows with its title, its bucket and the text around
-the first match.
+the first match:
+
+![The search for “test” with four prompts from four buckets][search]
 
 Press `↑` or `↓` to choose a prompt and `Enter` to open it in its bucket, or
 click it. `Esc` closes the search and takes you back to where you were.
@@ -135,7 +136,7 @@ saves the new name, and `Esc` keeps the old one.
 Press `x` to delete the prompt or the bucket that has the focus. A bucket with
 prompts in it asks first, because they are deleted with it:
 
-![The question before a bucket with three prompts is deleted][delete]
+![The question before a bucket with four prompts is deleted][delete]
 
 `u` undoes the last change, and pressing it again goes back further. This
 covers deletes, moves, renames, duplicates and new prompts. The list of changes
@@ -148,7 +149,7 @@ is forgotten when you quit promptpad.
 
 Press `Ctrl+,` or choose *File → Settings*. Changes apply immediately.
 
-![The settings with two shortcuts and the storage folder][settings]
+![The settings with the shortcuts, the storage folder and updates][settings]
 
 **Shortcuts in all applications**: press the button with the current keys, then
 the new ones. A shortcut needs at least `Ctrl`, `Alt` or the Windows key
@@ -181,6 +182,11 @@ example "promptpad 2027.1.2 is available". Click it, or reach it with `Tab`,
 to open its page in your browser. The settings have the same button. Nothing
 is installed for you, and none of your data goes with the request. Clear
 "Check for new versions on start" to turn this off.
+
+## Where Is My Data?
+
+The settings show the folder and let you copy its path. Each bucket is one JSON
+file in the `buckets` folder. To back up your prompts, copy the whole folder.
 
 ## All Shortcuts
 
@@ -221,16 +227,11 @@ two in the settings.
 | `F2` | Rename the bucket |
 | `x` or `Del` | Delete the bucket and its prompts |
 | **While editing** | |
-| `Esc` or `Ctrl+Enter` | Stop editing |
+| `Esc` or `Ctrl+Enter` | Stop editing; the text is saved |
 | `Enter` in a list | Next item; on an empty item, end the list |
 | `Tab` / `Shift+Tab` in a list | Move the item in / out |
 | `Ctrl+Z` | Undo typing |
 | `Ctrl+Shift+Z` | Redo typing |
-
-## Where Is My Data?
-
-The settings show the folder and let you copy its path. Each bucket is one JSON
-file in the `buckets` folder. To back up your prompts, copy the whole folder.
 
 ## Known Limits
 
@@ -246,6 +247,7 @@ file in the `buckets` folder. To back up your prompts, copy the whole folder.
 [main]: images/main-window.png
 [capture]: images/quick-capture.png
 [edit]: images/edit-mode.png
+[search]: images/search.png
 [delete]: images/delete-bucket.png
 [settings]: images/settings.png
 [releases]: https://github.com/exhuma/promptpad/releases
