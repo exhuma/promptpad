@@ -6,6 +6,7 @@ import type { Bucket } from "../types/domain";
 import { useLastActiveBucket } from "../composables/useLastActiveBucket";
 import { createEdge } from "../design/components.mjs";
 import { BACKDROP } from "../backdrop";
+import MarkdownEditor from "./MarkdownEditor.vue";
 
 const SAVED_VISIBLE_MS = 600;
 
@@ -13,7 +14,7 @@ const text = ref("");
 const error = ref<string | null>(null);
 const saved = ref(false);
 const isSaving = ref(false);
-const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const editorRef = ref<InstanceType<typeof MarkdownEditor> | null>(null);
 const frameRef = ref<HTMLElement | null>(null);
 const buckets = ref<Bucket[]>([]);
 const selectedBucketId = ref<string | null>(null);
@@ -27,7 +28,7 @@ function showError(err: unknown) {
 }
 
 function focusInput() {
-  textareaRef.value?.focus();
+  editorRef.value?.focus();
 }
 
 /** Refreshes the bucket list and the current last-active bucket. Called on
@@ -56,7 +57,7 @@ onMounted(() => {
   loadBucketState().catch(showError);
   // The window is hidden/shown repeatedly by the global hotkey rather than
   // recreated each time, so `onMounted` alone only fires once — refocus
-  // the textarea and refresh bucket state every time the window regains
+  // the text and refresh bucket state every time the window regains
   // OS-level focus too.
   void getCurrentWindow().onFocusChanged(({ payload: focused }) => {
     if (focused) {
@@ -73,6 +74,16 @@ onMounted(() => {
 function onBucketChange() {
   if (!selectedBucketId.value) return;
   storingBucket = lastActiveBucket.set(selectedBucketId.value).catch(showError);
+}
+
+/** Ctrl+Tab / Ctrl+Shift+Tab: picks the next / previous bucket without
+ * leaving the text, wrapping around at both ends. */
+function cycleBucket(step: 1 | -1) {
+  const count = buckets.value.length;
+  if (count < 2) return;
+  const current = buckets.value.findIndex((b) => b.id === selectedBucketId.value);
+  selectedBucketId.value = buckets.value[(current + step + count) % count].id;
+  onBucketChange();
 }
 
 async function hide() {
@@ -110,6 +121,10 @@ function onKeydown(event: KeyboardEvent) {
     event.preventDefault();
     // The text stays: Escape puts the thought aside, it does not discard it.
     hide().catch(showError);
+  } else if (event.code === "Tab" && event.ctrlKey) {
+    // `code`, not `key`: WebKitGTK reports a wrong `key` with Shift.
+    event.preventDefault();
+    cycleBucket(event.shiftKey ? -1 : 1);
   } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     void submit();
@@ -138,12 +153,12 @@ function onKeydown(event: KeyboardEvent) {
           </option>
         </select>
       </div>
-      <textarea
-        ref="textareaRef"
+      <MarkdownEditor
+        ref="editorRef"
         v-model="text"
         class="capture-box__text ma-input"
-        aria-label="Prompt text"
-        aria-describedby="capture-hint"
+        label="Prompt text"
+        described-by="capture-hint"
         placeholder="Capture a thought…"
       />
       <!-- One line that is always there, so nothing moves or overflows. -->
@@ -152,7 +167,7 @@ function onKeydown(event: KeyboardEvent) {
         <span role="status" class="capture-box__saved">{{ saved ? "Saved ✓" : "" }}</span>
         <span v-show="!error && !saved" id="capture-hint">
           <kbd>Ctrl+Enter</kbd> save · <kbd>Esc</kbd> close, keeps the text ·
-          <kbd>Shift+Tab</kbd> bucket
+          <kbd>Ctrl+Tab</kbd> bucket
         </span>
       </div>
     </div>
@@ -213,13 +228,27 @@ function onKeydown(event: KeyboardEvent) {
   padding: 0 var(--space-2);
 }
 
+/* The padding belongs to the text, so that a click into it edits. */
 .capture-box__text {
   flex: 1;
   min-height: 0;
   width: 100%;
   height: auto;
-  font-family: var(--font-mono);
-  resize: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.capture-box__text:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.capture-box__text :deep(.cm-editor) {
+  height: 100%;
+}
+
+.capture-box__text :deep(.cm-content) {
+  padding: var(--space-2) var(--space-3);
 }
 
 .capture-box__footer {

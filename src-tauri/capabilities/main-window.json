@@ -1,11 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-window",
-  "description": "Full bucket/prompt CRUD plus clipboard write, for the main window only. Escape closes the window, which only hides it.",
+  "description": "Full bucket/prompt CRUD plus clipboard write and opening the release pages on GitHub in the browser, for the main window only. Escape closes the window, which only hides it.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-close",
-    "clipboard-manager:allow-write-text"
+    "clipboard-manager:allow-write-text",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/exhuma/promptpad/releases/*" }]
+    }
   ]
 }

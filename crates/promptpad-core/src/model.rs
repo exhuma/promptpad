@@ -52,6 +52,11 @@ pub struct Prompt {
     pub position: f64,
     /// Set when the user deletes the prompt; the data stays on disk.
     pub archived: bool,
+    /// View state: the card shows only its title. Remembered with the prompt,
+    /// but not an edit: it changes neither `updated_at` nor the event log.
+    /// Files from before this field existed load as expanded.
+    #[serde(default)]
+    pub collapsed: bool,
 }
 
 /// A lightweight, append-only log entry. Current state (`Bucket`/`Prompt`

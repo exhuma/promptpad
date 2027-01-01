@@ -41,6 +41,19 @@ pub fn edit_prompt(
     Ok(prompt)
 }
 
+/// Collapses or expands prompts of one bucket. View state only: no event and
+/// no new `updated_at`. The window that asked already shows the change, and
+/// the capture window shows no prompts, so nothing is emitted.
+#[tauri::command]
+pub fn set_prompts_collapsed(
+    state: State<AppState>,
+    bucket_id: String,
+    prompt_ids: Vec<String>,
+    collapsed: bool,
+) -> Result<(), String> {
+    state.with_store(|store| store.set_prompts_collapsed(&bucket_id, &prompt_ids, collapsed))
+}
+
 /// `before_id`/`after_id` are the neighboring prompts the frontend detected
 /// the drop landed between (either may be absent at a list boundary) — the
 /// actual fractional-index math happens only in `promptpad_core::position`.

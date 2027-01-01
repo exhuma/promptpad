@@ -3,8 +3,11 @@ import { onMounted, onUnmounted, ref } from "vue";
 /** The parts of the main window, marked with `data-area` in the markup. */
 export type Area = "buckets" | "prompts" | "status";
 
+/** Whether the keys go to a text: a field, or the Markdown editor, which
+ * edits an element that is content-editable. */
 export function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) return true;
+  return target instanceof HTMLElement && target.isContentEditable;
 }
 
 /** Resolves once a change of focus is complete. On a click, the browser

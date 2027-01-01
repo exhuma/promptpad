@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use promptpad_core::Arrival;
+use promptpad_core::{Arrival, Settings};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -16,6 +16,7 @@ pub struct SettingsView {
     workspace_path: String,
     /// Why the folder can't be used, e.g. because its disk is not mounted.
     workspace_problem: Option<String>,
+    check_for_updates: bool,
     /// What went wrong at startup.
     problems: Vec<String>,
 }
@@ -28,6 +29,7 @@ pub fn get_settings(state: State<AppState>) -> SettingsView {
         main_window_shortcut: settings.main_window_shortcut,
         workspace_path: state.workspace_dir().display().to_string(),
         workspace_problem: state.workspace_problem(),
+        check_for_updates: settings.check_for_updates,
         problems: state.problems(),
     }
 }
@@ -81,4 +83,13 @@ pub fn change_workspace(state: State<AppState>, path: PathBuf) -> Result<Arrival
 #[tauri::command]
 pub fn reopen_workspace(state: State<AppState>) -> Result<(), String> {
     state.reopen_workspace()
+}
+
+/// Switches the check for a newer release on start on or off.
+#[tauri::command]
+pub fn set_check_for_updates(state: State<AppState>, enabled: bool) -> Result<(), String> {
+    state.save_settings(Settings {
+        check_for_updates: enabled,
+        ..state.settings()
+    })
 }

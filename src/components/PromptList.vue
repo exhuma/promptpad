@@ -4,6 +4,7 @@ import type { Prompt } from "../types/domain";
 import PromptCard from "./PromptCard.vue";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
 import { neighborsAt, useDragReorder } from "../composables/useDragReorder";
+import { isTextField } from "../composables/useFocusAreas";
 
 const props = defineProps<{
   /** The name of the bucket the prompts are in. */
@@ -25,6 +26,8 @@ const emit = defineEmits<{
   leaveText: [prompt: Prompt];
   delete: [prompt: Prompt];
   move: [promptId: string, beforeId: string | null, afterId: string | null];
+  /** Collapse or expand these prompts; a view setting, not an edit. */
+  setCollapsed: [promptIds: string[], collapsed: boolean];
   /** User wants to go to the bucket list. */
   toBuckets: [];
 }>();
@@ -99,8 +102,18 @@ function editAction(event: KeyboardEvent, prompt: Prompt, index: number) {
   return null;
 }
 
+/** Collapses all prompts, or expands all if every one is collapsed already. */
+function toggleAll() {
+  const collapse = list.value.some((prompt) => !prompt.collapsed);
+  const ids = list.value.filter((prompt) => prompt.collapsed !== collapse).map((p) => p.id);
+  if (ids.length) emit("setCollapsed", ids, collapse);
+}
+
 /** Keys with Ctrl, Alt or Shift while a prompt has the focus. */
 function modifiedAction(event: KeyboardEvent, key: string, prompt: Prompt, index: number) {
+  if (key === " " && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    return toggleAll;
+  }
   if (event.ctrlKey || event.metaKey) {
     // Text selected with the mouse is what Ctrl+C means then.
     const hasSelection = Boolean(window.getSelection()?.toString());
@@ -119,6 +132,7 @@ function commandAction(key: string, prompt: Prompt, index: number) {
     home: () => goTo(0),
     end: () => goTo(list.value.length - 1),
     enter: () => cards.get(prompt.id)?.editText(),
+    " ": () => emit("setCollapsed", [prompt.id], !prompt.collapsed),
     c: () => copyPrompt(prompt, props.textOf(prompt)),
     d: () => emit("duplicate", prompt),
     x: () => emit("delete", prompt),
@@ -136,14 +150,15 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
   const prompt = list.value[index];
   const key = event.key.toLowerCase();
 
-  if (prompt && target instanceof HTMLTextAreaElement) return editAction(event, prompt, index);
+  if (prompt && isTextField(target)) return editAction(event, prompt, index);
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
     return prompt ? modifiedAction(event, key, prompt, index) : null;
   }
   if (key === "n") return () => emit("create");
   if (key === "arrowleft" || key === "h") return () => emit("toBuckets");
-  // Enter on a button presses the button.
-  if (!prompt || (key === "enter" && target instanceof HTMLButtonElement)) return null;
+  // Enter and Space on a button press the button.
+  const pressesButton = key === "enter" || key === " ";
+  if (!prompt || (pressesButton && target instanceof HTMLButtonElement)) return null;
   return commandAction(key, prompt, index);
 }
 
@@ -187,6 +202,7 @@ function onKeydown(event: KeyboardEvent) {
         @save="emit('save', prompt)"
         @leave-text="emit('leaveText', prompt)"
         @delete="emit('delete', prompt)"
+        @set-collapsed="(collapsed) => emit('setCollapsed', [prompt.id], collapsed)"
         @focusin="onCardFocus(prompt.id)"
         @dragstart="(e) => onDragStart(prompt.id, e)"
         @dragover="(e) => onDragOver(prompt.id, e)"

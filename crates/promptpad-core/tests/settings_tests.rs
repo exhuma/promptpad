@@ -19,6 +19,7 @@ fn settings_tell_switched_off_from_missing() {
 
     assert_eq!(loaded.capture_shortcut, None);
     assert_eq!(loaded.main_window_shortcut, Settings::default().main_window_shortcut);
+    assert!(loaded.check_for_updates);
     loaded.save(&path).unwrap();
     assert_eq!(Settings::load(&path).unwrap(), loaded);
 }

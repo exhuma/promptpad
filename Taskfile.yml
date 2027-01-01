@@ -1,6 +1,43 @@
 version: '3'
 
 tasks:
+  develop:
+    desc: >-
+      Set up a development environment: check the tools and the system
+      libraries from SETUP.md, then install the npm packages and download
+      the Rust crates. Run it after cloning and after a pull that changes a
+      lock file. Then start the app with: npm run tauri dev
+    deps: [develop:system]
+    preconditions:
+      - sh: command -v npm
+        msg: "npm is missing, see SETUP.md section 3"
+      - sh: command -v cargo
+        msg: "cargo is missing, see SETUP.md section 2"
+    cmds:
+      - npm ci
+      - cargo fetch
+
+  build:
+    desc: >-
+      Make a local release build, without installers. Start it with
+      ./target/release/promptpad; on Wayland run "task desktop:install"
+      once, so the window gets its icon.
+    preconditions:
+      - sh: test -d node_modules
+        msg: "The npm packages are missing, run: task develop"
+    cmds:
+      - npm run tauri build -- --no-bundle
+
+  develop:system:
+    desc: Check that the Linux system libraries from SETUP.md are installed.
+    platforms: [linux]
+    internal: true
+    preconditions:
+      - sh: command -v pkg-config
+        msg: "pkg-config is missing, see SETUP.md section 1"
+      - sh: pkg-config --exists webkit2gtk-4.1 gtk+-3.0 librsvg-2.0 openssl ayatana-appindicator3-0.1
+        msg: "System libraries are missing, see SETUP.md section 1 (apt install ...)"
+
   version:current:
     desc: "Print the app's current version (from package.json)."
     cmds:

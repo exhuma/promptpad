@@ -10,6 +10,7 @@ pub mod position;
 pub mod relocate;
 pub mod settings;
 pub mod store;
+pub mod update;
 
 pub use model::{Bucket, BucketFile, Prompt, PromptEvent, WorkspaceMeta};
 pub use relocate::{prepare_folder, Arrival};

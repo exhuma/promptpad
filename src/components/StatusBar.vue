@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { Area } from "../composables/useFocusAreas";
 import { useStatus } from "../composables/useStatus";
+import { useUpdateCheck } from "../composables/useUpdateCheck";
 
 const props = defineProps<{
   /** Whether keys go into a text field rather than being commands. */
@@ -17,7 +18,12 @@ const emit = defineEmits<{
   retrySave: [];
 }>();
 
-const { message, error } = useStatus();
+const { message, error, reportError } = useStatus();
+const { update, openReleasePage } = useUpdateCheck();
+
+function onOpenRelease() {
+  openReleasePage().catch((err) => reportError("Could not open the release page", err));
+}
 
 const hint = computed(() => {
   if (props.isEditing) {
@@ -50,6 +56,14 @@ const shownError = computed(() =>
     <span role="status" class="status-bar__message" :title="message">{{
       shownError ? "" : message
     }}</span>
+    <button
+      v-if="update"
+      class="status-bar__update ma-link"
+      title="Opens the release page in your browser"
+      @click="onOpenRelease"
+    >
+      promptpad {{ update.version }} is available
+    </button>
   </footer>
 </template>
 
@@ -114,6 +128,15 @@ const shownError = computed(() =>
   border-radius: var(--radius-md);
   color: var(--ink);
   font-weight: 600;
+  cursor: pointer;
+}
+
+.status-bar__update {
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
   cursor: pointer;
 }
 

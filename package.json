@@ -2,7 +2,7 @@
   "name": "promptpad",
   "private": true,
   "license": "MIT",
-  "version": "2027.1.1-alpha.1",
+  "version": "2027.1.1-alpha.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,9 +11,16 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-clipboard-manager": "^2",
     "@tauri-apps/plugin-global-shortcut": "^2",
+    "@tauri-apps/plugin-opener": "^2",
     "vue": "^3.5.13"
   },
   "devDependencies": {

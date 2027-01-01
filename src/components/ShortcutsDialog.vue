@@ -17,6 +17,7 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
       ["F10", "Open the menu"],
       ["Ctrl+,", "Settings"],
       ["Ctrl+N", "New prompt, also while editing"],
+      ["Ctrl+K", "Search the prompts of all buckets"],
       ["u or Ctrl+Z", "Undo deletes, moves, renames, duplicates and new prompts"],
       ["U or Ctrl+Shift+Z", "Redo"],
       ["? or F1", "Show this list"],
@@ -30,6 +31,8 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
       ["Home / End", "First / last prompt"],
       ["Enter", "Edit"],
       ["c, y or Ctrl+C", "Copy to the clipboard"],
+      ["Space", "Collapse or expand the prompt"],
+      ["Shift+Space", "Collapse all prompts, or expand all if all are collapsed"],
       ["d", "Duplicate, and edit the copy"],
       ["n", "New prompt"],
       ["x or Del", "Delete"],
@@ -51,7 +54,10 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
     title: "While editing",
     shortcuts: [
       ["Esc or Ctrl+Enter", "Stop editing; the text is saved"],
+      ["Enter in a list", "Next item; on an empty item, end the list"],
+      ["Tab / Shift+Tab in a list", "Move the item in / out"],
       ["Ctrl+Z", "Undo typing"],
+      ["Ctrl+Shift+Z", "Redo typing"],
     ],
   },
 ]);
