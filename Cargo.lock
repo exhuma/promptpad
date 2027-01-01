@@ -2823,7 +2823,7 @@ dependencies = [
 
 [[package]]
 name = "promptpad"
-version = "2026.12.28-alpha.1"
+version = "2027.1.1-alpha.1"
 dependencies = [
  "promptpad-core",
  "serde",

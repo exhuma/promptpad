@@ -4,6 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Bucket } from "../types/domain";
 import { useLastActiveBucket } from "../composables/useLastActiveBucket";
+import { createEdge } from "../design/components.mjs";
+import { BACKDROP } from "../backdrop";
 
 const SAVED_VISIBLE_MS = 600;
 
@@ -12,6 +14,7 @@ const error = ref<string | null>(null);
 const saved = ref(false);
 const isSaving = ref(false);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const frameRef = ref<HTMLElement | null>(null);
 const buckets = ref<Bucket[]>([]);
 const selectedBucketId = ref<string | null>(null);
 
@@ -47,6 +50,8 @@ async function loadBucketState() {
 }
 
 onMounted(() => {
+  // promptpad's backdrop in the margin ties this window to the main one.
+  createEdge(frameRef.value!, BACKDROP);
   focusInput();
   loadBucketState().catch(showError);
   // The window is hidden/shown repeatedly by the global hotkey rather than
@@ -115,49 +120,82 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="capture-box" @keydown="onKeydown">
-    <div class="capture-box__target">
-      <label for="capture-bucket-select">Adding to</label>
-      <select
-        id="capture-bucket-select"
-        v-model="selectedBucketId"
-        class="capture-box__bucket-select ma-input"
-        :disabled="buckets.length === 0"
-        @change="onBucketChange"
-      >
-        <option v-if="buckets.length === 0" :value="null">No buckets yet</option>
-        <option v-for="bucket in buckets" :key="bucket.id" :value="bucket.id">
-          {{ bucket.name }}
-        </option>
-      </select>
-    </div>
-    <textarea
-      ref="textareaRef"
-      v-model="text"
-      class="capture-box__text ma-input"
-      aria-label="Prompt text"
-      aria-describedby="capture-hint"
-      placeholder="Capture a thought…"
-    />
-    <!-- One line that is always there, so nothing moves or overflows. -->
-    <div class="capture-box__footer">
-      <span role="alert" class="capture-box__error" :title="error ?? undefined">{{ error }}</span>
-      <span role="status" class="capture-box__saved">{{ saved ? "Saved ✓" : "" }}</span>
-      <span v-show="!error && !saved" id="capture-hint">
-        <kbd>Ctrl+Enter</kbd> save · <kbd>Esc</kbd> close, keeps the text ·
-        <kbd>Shift+Tab</kbd> bucket
-      </span>
+  <div ref="frameRef" class="capture ma-edge-host" @keydown="onKeydown">
+    <h1 class="capture__name"><b>promptpad</b> · Quick capture</h1>
+    <div class="capture-box">
+      <div class="capture-box__target">
+        <label for="capture-bucket-select">Adding to</label>
+        <select
+          id="capture-bucket-select"
+          v-model="selectedBucketId"
+          class="capture-box__bucket-select ma-input"
+          :disabled="buckets.length === 0"
+          @change="onBucketChange"
+        >
+          <option v-if="buckets.length === 0" :value="null">No buckets yet</option>
+          <option v-for="bucket in buckets" :key="bucket.id" :value="bucket.id">
+            {{ bucket.name }}
+          </option>
+        </select>
+      </div>
+      <textarea
+        ref="textareaRef"
+        v-model="text"
+        class="capture-box__text ma-input"
+        aria-label="Prompt text"
+        aria-describedby="capture-hint"
+        placeholder="Capture a thought…"
+      />
+      <!-- One line that is always there, so nothing moves or overflows. -->
+      <div class="capture-box__footer">
+        <span role="alert" class="capture-box__error" :title="error ?? undefined">{{ error }}</span>
+        <span role="status" class="capture-box__saved">{{ saved ? "Saved ✓" : "" }}</span>
+        <span v-show="!error && !saved" id="capture-hint">
+          <kbd>Ctrl+Enter</kbd> save · <kbd>Esc</kbd> close, keeps the text ·
+          <kbd>Shift+Tab</kbd> bucket
+        </span>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.capture-box {
-  padding: var(--space-3);
+/* The window has no frame from the system. A border of its own sets it
+   off from what is behind it, and the name sits on promptpad's backdrop,
+   above the card. */
+.capture {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  padding: var(--space-1) 10px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-100);
+}
+
+.capture__name {
+  margin: 0;
+  padding: var(--space-1) 2px 6px;
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.capture__name b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.capture-box {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
+  background: var(--surface-200);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 .capture-box__target {

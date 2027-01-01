@@ -56,7 +56,8 @@ another one.
 until you save it or quit promptpad.
 
 Quick capture only works while promptpad is running. For this reason, closing
-the main window does not quit it. Press `Ctrl+Alt+P` to get the window back. To
+the main window, with its button or with `Esc`, does not quit it. Press
+`Ctrl+Alt+P` to get the window back. To
 quit, choose *File → Quit* or use the menu of the icon in the system tray.
 
 ## Navigate and Edit
@@ -145,6 +146,7 @@ two in the settings.
 | `u` or `Ctrl+Z` | Undo deletes, moves, renames, duplicates and new prompts |
 | `U` or `Ctrl+Shift+Z` | Redo |
 | `?` or `F1` | Show the shortcuts |
+| `Esc` | Close the window; promptpad keeps running |
 | **Prompts** | |
 | `↑` `↓` or `k` `j` | Previous / next prompt |
 | `Home` / `End` | First / last prompt |

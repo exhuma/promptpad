@@ -55,14 +55,23 @@ vYYYY.M.D            # stable, becomes the "Latest release" on GitHub
 vYYYY.M.D-alpha.N    # pre-release, "beta" and "rc" work as well
 ```
 
-To make a release, set the version, commit it, then push the tag:
+Each pull request with a change users notice adds a row to `changelog.in`,
+with the version `unreleased`. To make a release, set the version, replace
+`unreleased` with it, render `CHANGELOG.md`, commit, then push the tag:
 
 ```sh
 task version:bump VERSION=2026.9.29-alpha.1
-git commit -am "chore: bump version to 2026.9.29-alpha.1"
+sed -i 's/^unreleased /2026.9.29a1 /' changelog.in
+uvx clproc changelog.in render -f md -o CHANGELOG.md
+git commit -am "Release 2026.9.29-alpha.1"
 git tag v2026.9.29-alpha.1
 git push origin main v2026.9.29-alpha.1
 ```
+
+`changelog.in` uses the Python form of the version: `-alpha.1` becomes `a1`,
+`-beta.1` becomes `b1` and `-rc.1` becomes `rc1`. The workflow stops if the
+changelog has no entry for the tag, and puts that release's entries on the
+GitHub release page. Never edit `CHANGELOG.md` by hand.
 
 The version is stored in `package.json`, `src-tauri/Cargo.toml` and
 `src-tauri/tauri.conf.json`. The workflow stops before building if one of them

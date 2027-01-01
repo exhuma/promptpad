@@ -18,6 +18,7 @@ jobs:
     outputs:
       channel: ${{ steps.channel.outputs.channel }}
       prerelease: ${{ steps.channel.outputs.prerelease }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +28,23 @@ jobs:
       - name: Derive release channel
         id: channel
         run: ./scripts/derive_channel.sh "${GITHUB_REF_NAME#v}"
+
+      - uses: astral-sh/setup-uv@v6
+
+      # changelog.in uses the PEP 440 form of the version (2027.1.1a1).
+      - name: Check the changelog has an entry for the tag
+        run: |
+          pep="$(printf '%s' "${GITHUB_REF_NAME#v}" | sed -E 's/-alpha\./a/; s/-beta\./b/; s/-rc\./rc/')"
+          uvx clproc changelog.in check --strict --exact "$pep"
+
+      - name: Render the release notes
+        id: notes
+        run: |
+          {
+            echo "notes<<CHANGELOG_EOF"
+            uvx clproc changelog.in render -f md -n 1
+            echo "CHANGELOG_EOF"
+          } >>"$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.platform }})
@@ -104,10 +122,11 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "promptpad ${{ github.ref_name }}"
-          releaseBody: >-
-            Automated release (${{ needs.prepare.outputs.channel }}
-            channel). See the assets below for the installer for your
-            platform.
+          releaseBody: |
+            ${{ needs.prepare.outputs.notes }}
+
+            Channel: ${{ needs.prepare.outputs.channel }}. The installers
+            for each platform are in the assets below.
           releaseDraft: false
           prerelease: ${{ needs.prepare.outputs.prerelease }}
           args: ${{ matrix.args }}
