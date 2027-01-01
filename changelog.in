@@ -1,0 +1,10 @@
+# -*- changelog-version: 2.0 -*-
+# -*- release-nodes: 3 -*-
+# -*- issue-url-template: https://github.com/exhuma/promptpad/issues/{id} -*-
+#
+# version  ; type    ; subject ; issues ;i;h; detail
+2027.1.1a1 ; changed ; The quick capture window has a frame and a title, so it no longer looks cut off ; ; ; ;
+2027.1.1a1 ; added   ; Escape closes the main window, and promptpad keeps running, as with the close button ; ; ; ;"While you edit a prompt or rename a bucket, Escape still only stops editing."
+2027.1.1a1 ; changed ; Dialogs open from a patterned backdrop, and Escape and the safe button work as before ; ; ; ;
+2027.1.1a1 ; changed ; Edit mode is shown in teal at the edge of the window, no longer in amber ; ; ; ;
+2027.1.1a1 ; changed ; promptpad has a new look: dark by default, with a light theme that follows the system ; ; ; ;"Buckets are panels with their name and count, and the open bucket is a card. The selection slides to the bucket you pick, unless the system asks for reduced motion."

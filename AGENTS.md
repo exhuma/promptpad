@@ -52,6 +52,10 @@ Tech-agnostic kits that do apply and are worth loading as relevant:
   Collapsed to 2 channels (unstable/stable) mapped onto GitHub Releases'
   own `prerelease` flag and "Latest release" marker instead of a custom
   moving-pointer scheme. See `README.md`'s "Releasing" section.
+- `module-changelog` — `changelog.in`, rendered with clproc. A pull
+  request with a change users notice adds its row with the version
+  `unreleased`. The release commit stamps the version and renders
+  `CHANGELOG.md`.
 
 No `.quartermaster.toml` pin exists yet in this repo.
 
