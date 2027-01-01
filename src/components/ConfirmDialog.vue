@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 defineProps<{
   /** The question, e.g. `Delete “Inbox”?` */
@@ -11,12 +12,13 @@ defineProps<{
 }>();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 let answer: ((isConfirmed: boolean) => void) | undefined;
 
 /** Opens the dialog and resolves to the user's answer. Escape is a no. */
 function ask(): Promise<boolean> {
   dialogRef.value!.returnValue = "";
-  dialogRef.value!.showModal();
+  dialog.open();
   return new Promise((resolve) => (answer = resolve));
 }
 
@@ -25,7 +27,7 @@ function onClose() {
   answer = undefined;
 }
 
-defineExpose({ ask, isOpen: () => dialogRef.value?.open ?? false });
+defineExpose({ ask, isOpen: dialog.isOpen });
 </script>
 
 <template>
@@ -39,11 +41,15 @@ defineExpose({ ask, isOpen: () => dialogRef.value?.open ?? false });
   >
     <h2 id="confirm-question" class="confirm__question ma-dialog__title">{{ question }}</h2>
     <p id="confirm-consequence" class="ma-dialog__text">{{ consequence }}</p>
-    <form method="dialog" class="ma-dialog__foot">
+    <div class="ma-dialog__foot">
       <!-- The safe answer has the focus, so a stray Enter does no harm. -->
-      <button value="cancel" class="ma-button ma-button--secondary" autofocus>Cancel</button>
-      <button value="confirm" class="ma-button ma-button--danger">{{ action }}</button>
-    </form>
+      <button class="ma-button ma-button--secondary" autofocus @click="dialog.close('cancel')">
+        Cancel
+      </button>
+      <button class="ma-button ma-button--danger" @click="dialog.close('confirm')">
+        {{ action }}
+      </button>
+    </div>
   </dialog>
 </template>
 

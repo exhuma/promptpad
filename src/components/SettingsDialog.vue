@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useSettings } from "../composables/useSettings";
 import ShortcutField from "./ShortcutField.vue";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 const props = defineProps<{
   /** Lets the user choose a folder and moves there. Resolves to what
@@ -14,6 +15,7 @@ const props = defineProps<{
 const { settings, loadSettings } = useSettings();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 const note = ref("");
 const problem = ref("");
 const isBusy = ref(false);
@@ -44,11 +46,11 @@ async function copyPath() {
 
 defineExpose({
   open: () => {
-    if (dialogRef.value?.open) return;
+    if (dialog.isOpen()) return;
     note.value = problem.value = "";
-    dialogRef.value?.showModal();
+    dialog.open();
   },
-  isOpen: () => dialogRef.value?.open ?? false,
+  isOpen: dialog.isOpen,
 });
 </script>
 
@@ -88,9 +90,9 @@ defineExpose({
         <p role="alert" class="settings__result settings__result--problem">{{ problem }}</p>
       </section>
     </template>
-    <form method="dialog" class="ma-dialog__foot">
-      <button class="ma-button ma-button--secondary">Close</button>
-    </form>
+    <div class="ma-dialog__foot">
+      <button class="ma-button ma-button--secondary" @click="dialog.close()">Close</button>
+    </div>
   </dialog>
 </template>
 

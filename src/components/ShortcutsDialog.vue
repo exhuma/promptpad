@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useSettings } from "../composables/useSettings";
+import { useBackdropDialog } from "../composables/useBackdropDialog";
 
 const { settings } = useSettings();
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const dialog = useBackdropDialog(dialogRef);
 
 const groups = computed<{ title: string; shortcuts: [keys: string, action: string][] }[]>(() => [
   {
@@ -57,9 +59,9 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
 // focus back to where it was.
 defineExpose({
   open: () => {
-    if (!dialogRef.value?.open) dialogRef.value?.showModal();
+    if (!dialog.isOpen()) dialog.open();
   },
-  isOpen: () => dialogRef.value?.open ?? false,
+  isOpen: dialog.isOpen,
 });
 </script>
 
@@ -80,9 +82,9 @@ defineExpose({
         </dl>
       </section>
     </div>
-    <form method="dialog" class="ma-dialog__foot">
-      <button class="ma-button ma-button--secondary">Close</button>
-    </form>
+    <div class="ma-dialog__foot">
+      <button class="ma-button ma-button--secondary" @click="dialog.close()">Close</button>
+    </div>
   </dialog>
 </template>
 
