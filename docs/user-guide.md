@@ -75,6 +75,22 @@ name:
 
 ![A prompt with a teal frame while it is edited][edit]
 
+## Markdown
+
+You write prompts in Markdown, and promptpad styles it while you type:
+headings are larger, `**bold**` is bold and `*italic*` is italic, code is on a
+grey background, and list markers, quotes and links stand out. The `**`, `#`
+and other marks stay in the text, only dimmed. Links are not clickable.
+
+In a list, `Enter` starts the next item, with the next number or an empty
+`- [ ]` box. `Enter` on an empty item ends the list. `Tab` moves an item in
+under the one above, and `Shift+Tab` moves it back out. Outside a list,
+`Enter` is a plain new line and `Tab` switches between buckets and prompts as
+usual.
+
+Copying gives you the text exactly as you typed it, marks included, so your
+agent gets plain Markdown.
+
 ## Changing the Order
 
 Press `Alt+↑` or `Alt+↓` to move a prompt. You can also drag it with the mouse.
@@ -201,7 +217,10 @@ two in the settings.
 | `x` or `Del` | Delete the bucket and its prompts |
 | **While editing** | |
 | `Esc` or `Ctrl+Enter` | Stop editing |
+| `Enter` in a list | Next item; on an empty item, end the list |
+| `Tab` / `Shift+Tab` in a list | Move the item in / out |
 | `Ctrl+Z` | Undo typing |
+| `Ctrl+Shift+Z` | Redo typing |
 
 ## Where Is My Data?
 

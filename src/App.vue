@@ -20,6 +20,7 @@ import { useWorkspace } from "./composables/useWorkspace";
 import type { Bucket, Prompt } from "./types/domain";
 import { createEdge, type Edge } from "./design/components.mjs";
 import { BACKDROP } from "./backdrop";
+import { stepFocusedEditor } from "./markdownEditor";
 
 const {
   buckets,
@@ -212,8 +213,11 @@ function withPrompt(action: (prompt: Prompt) => unknown) {
   if (prompt) return action(prompt);
 }
 
-/** In a text, the menu undoes typing, just like Ctrl+Z does there. */
+/** In a text, the menu undoes typing, just like Ctrl+Z does there. The
+ * prompt editor keeps a history of its own, the fields leave it to the
+ * browser. */
 function onMenuStep(direction: "undo" | "redo") {
+  if (stepFocusedEditor(direction)) return;
   if (isEditing.value) document.execCommand(direction);
   else return onStepHistory(direction);
 }

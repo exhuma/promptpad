@@ -4,6 +4,7 @@ import type { Prompt } from "../types/domain";
 import PromptCard from "./PromptCard.vue";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
 import { neighborsAt, useDragReorder } from "../composables/useDragReorder";
+import { isTextField } from "../composables/useFocusAreas";
 
 const props = defineProps<{
   /** The name of the bucket the prompts are in. */
@@ -149,7 +150,7 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
   const prompt = list.value[index];
   const key = event.key.toLowerCase();
 
-  if (prompt && target instanceof HTMLTextAreaElement) return editAction(event, prompt, index);
+  if (prompt && isTextField(target)) return editAction(event, prompt, index);
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
     return prompt ? modifiedAction(event, key, prompt, index) : null;
   }

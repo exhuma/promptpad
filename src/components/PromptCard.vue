@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from "vue";
 import type { Prompt } from "../types/domain";
 import { promptTitle } from "../promptTitle";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
+import MarkdownEditor from "./MarkdownEditor.vue";
 
 const props = defineProps<{
   /** The prompt this card renders and edits. */
@@ -40,7 +41,9 @@ const title = computed(() => promptTitle(props.text));
 const isCopied = computed(() => copiedPromptId.value === props.prompt.id);
 
 const cardRef = ref<HTMLElement | null>(null);
-const textRef = ref<HTMLTextAreaElement | null>(null);
+const textRef = ref<InstanceType<typeof MarkdownEditor> | null>(null);
+/** Off while the mouse selects text, which must not drag the card. */
+const isDraggable = ref(true);
 
 function reveal() {
   cardRef.value?.scrollIntoView({ block: "nearest" });
@@ -57,16 +60,18 @@ async function editText() {
     emit("setCollapsed", false);
     await nextTick();
   }
-  const end = props.text.length;
-  textRef.value?.focus();
-  textRef.value?.setSelectionRange(end, end);
+  textRef.value?.focusAtEnd();
   reveal();
 }
 
 function onBlur() {
   emit("save");
   // When only the window lost the focus, the field keeps it inside.
-  if (document.activeElement !== textRef.value) emit("leaveText");
+  if (!textRef.value?.hasFocus()) emit("leaveText");
+}
+
+function onMouseDown(event: MouseEvent) {
+  isDraggable.value = !(event.target as HTMLElement).closest(".prompt-card__text");
 }
 
 defineExpose({ focusCard, editText });
@@ -85,7 +90,8 @@ defineExpose({ focusCard, editText });
       'prompt-card--drop-before': dropIndicator === 'before',
       'prompt-card--drop-after': dropIndicator === 'after',
     }"
-    draggable="true"
+    :draggable="isDraggable"
+    @mousedown="onMouseDown"
     @dragstart="emit('dragstart', $event)"
     @dragover="emit('dragover', $event)"
     @dragleave="emit('dragleave')"
@@ -128,15 +134,13 @@ defineExpose({ focusCard, editText });
           </button>
         </div>
       </header>
-      <textarea
+      <MarkdownEditor
         v-show="!prompt.collapsed"
         ref="textRef"
-        aria-label="Prompt text"
-        tabindex="-1"
-        :value="text"
+        label="Prompt text"
+        :model-value="text"
         class="prompt-card__text"
-        rows="3"
-        @input="emit('edit', ($event.target as HTMLTextAreaElement).value)"
+        @update:model-value="(value) => emit('edit', value)"
         @blur="onBlur"
       />
     </div>
@@ -160,7 +164,7 @@ defineExpose({ focusCard, editText });
 
 /* Edit mode is switched on by the user: the support colour, as in the
    status bar and at the edge of the window. */
-.prompt-card:has(.prompt-card__text:focus) {
+.prompt-card:has(.prompt-card__text :focus) {
   outline-color: var(--support);
 }
 
@@ -240,24 +244,13 @@ defineExpose({ focusCard, editText });
   color: var(--critical);
 }
 
-.prompt-card__text {
-  display: block;
-  width: 100%;
-  /* Grow with the text. An engine without field-sizing falls back to the
-     three rows and the resize handle. */
-  field-sizing: content;
-  min-height: 2lh;
+/* Grows with the text, up to a limit; then the text scrolls. */
+.prompt-card__text :deep(.cm-editor) {
   max-height: 60vh;
-  resize: vertical;
-  border: none;
-  background: transparent;
-  font: 400 14px/21px var(--font-mono);
-  padding: 0;
 }
 
-/* The card shows the focus instead, see above. */
-.prompt-card__text:focus {
-  outline: none;
+.prompt-card__text :deep(.cm-content) {
+  min-height: 42px;
 }
 
 @media (prefers-reduced-motion: reduce) {

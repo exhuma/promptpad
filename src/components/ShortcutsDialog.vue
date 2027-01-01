@@ -54,7 +54,10 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
     title: "While editing",
     shortcuts: [
       ["Esc or Ctrl+Enter", "Stop editing; the text is saved"],
+      ["Enter in a list", "Next item; on an empty item, end the list"],
+      ["Tab / Shift+Tab in a list", "Move the item in / out"],
       ["Ctrl+Z", "Undo typing"],
+      ["Ctrl+Shift+Z", "Redo typing"],
     ],
   },
 ]);
