@@ -20,4 +20,6 @@ export interface Prompt {
   updated_at: string;
   position: number;
   archived: boolean;
+  /** View state: the card shows only its title. */
+  collapsed: boolean;
 }

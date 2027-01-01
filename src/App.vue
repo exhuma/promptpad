@@ -30,6 +30,7 @@ const {
   reopenWorkspace,
   changeFolder,
   selectBucket,
+  setCollapsed,
   createBucket,
   renameBucket,
   deleteBucket,
@@ -335,6 +336,7 @@ onUnmounted(() => {
         @leave-text="onLeaveText"
         @delete="onDelete"
         @move="onMove"
+        @set-collapsed="setCollapsed"
         @to-buckets="focusArea('buckets')"
       />
       <p v-else class="app__empty">Create a bucket to get started: press n.</p>

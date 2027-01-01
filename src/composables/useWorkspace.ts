@@ -215,6 +215,19 @@ async function movePrompt(
   });
 }
 
+/** Collapses or expands prompts of the open bucket. View state: it is not an
+ * edit, so it stays out of the undo history and the status bar. */
+async function setCollapsed(promptIds: string[], collapsed: boolean): Promise<void> {
+  const bucketId = selectedBucketId.value;
+  if (!bucketId) return;
+  await attempt("Could not save the collapsed state", async () => {
+    await invoke("set_prompts_collapsed", { bucketId, promptIds, collapsed });
+    for (const prompt of promptsByBucket[bucketId] ?? []) {
+      if (promptIds.includes(prompt.id)) prompt.collapsed = collapsed;
+    }
+  });
+}
+
 /** Undoes or redoes one step and shows the bucket it happened in. Resolves
  * to that step, or null if nothing was done. */
 async function stepHistory(direction: "undo" | "redo"): Promise<UndoStep | null> {
@@ -319,5 +332,6 @@ export function useWorkspace() {
     discardPrompt,
     stepHistory,
     movePrompt,
+    setCollapsed,
   };
 }

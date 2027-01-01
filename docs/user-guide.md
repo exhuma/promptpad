@@ -79,6 +79,17 @@ name:
 
 Press `Alt+↑` or `Alt+↓` to move a prompt. You can also drag it with the mouse.
 
+## Collapsing Prompts
+
+To scan a long bucket, press `Space` to collapse the prompt that has the focus
+so that only its title shows. Press it again to expand the prompt.
+`Shift+Space` collapses all prompts of the bucket, or expands them all if they
+are all collapsed already. The small arrow on a prompt does the same with the
+mouse.
+
+promptpad remembers which prompts are collapsed. Editing a collapsed prompt
+expands it. Copying and duplicating always use the full text.
+
 ## Renaming a Bucket
 
 Press `F2` in the list of buckets, or choose *Edit → Rename Bucket*. `Enter`
@@ -153,6 +164,8 @@ two in the settings.
 | `Home` / `End` | First / last prompt |
 | `Enter` | Edit |
 | `c`, `y` or `Ctrl+C` | Copy to the clipboard |
+| `Space` | Collapse or expand the prompt |
+| `Shift+Space` | Collapse all prompts, or expand all if all are collapsed |
 | `d` | Duplicate, and edit the copy |
 | `n` | New prompt (it goes away again if left empty) |
 | `x` or `Del` | Delete |

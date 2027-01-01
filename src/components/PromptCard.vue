@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import type { Prompt } from "../types/domain";
 import { promptTitle } from "../promptTitle";
 import { useClipboardCopy } from "../composables/useClipboardCopy";
@@ -25,6 +25,8 @@ const emit = defineEmits<{
   leaveText: [];
   /** User wants the prompt gone. No confirmation, since it can be undone. */
   delete: [];
+  /** The toggle button, or editing a collapsed prompt, wants this state. */
+  setCollapsed: [collapsed: boolean];
   dragstart: [event: DragEvent];
   dragover: [event: DragEvent];
   dragleave: [];
@@ -49,7 +51,12 @@ function focusCard() {
   reveal();
 }
 
-function editText() {
+/** Editing shows the full text: a collapsed prompt is expanded for good. */
+async function editText() {
+  if (props.prompt.collapsed) {
+    emit("setCollapsed", false);
+    await nextTick();
+  }
   const end = props.text.length;
   textRef.value?.focus();
   textRef.value?.setSelectionRange(end, end);
@@ -74,6 +81,7 @@ defineExpose({ focusCard, editText });
     :aria-labelledby="`title-${prompt.id}`"
     class="prompt-card"
     :class="{
+      'prompt-card--collapsed': prompt.collapsed,
       'prompt-card--drop-before': dropIndicator === 'before',
       'prompt-card--drop-after': dropIndicator === 'after',
     }"
@@ -88,6 +96,17 @@ defineExpose({ focusCard, editText });
       <header class="prompt-card__header">
         <span :id="`title-${prompt.id}`" class="prompt-card__title">{{ title }}</span>
         <div class="prompt-card__actions">
+          <button
+            class="prompt-card__toggle"
+            :aria-label="prompt.collapsed ? 'Expand' : 'Collapse'"
+            :aria-expanded="!prompt.collapsed"
+            :title="prompt.collapsed ? 'Expand (Space)' : 'Collapse (Space)'"
+            aria-keyshortcuts="Space"
+            tabindex="-1"
+            @click="emit('setCollapsed', !prompt.collapsed)"
+          >
+            {{ prompt.collapsed ? "▸" : "▾" }}
+          </button>
           <button
             class="prompt-card__copy"
             title="Copy prompt (c)"
@@ -110,6 +129,7 @@ defineExpose({ focusCard, editText });
         </div>
       </header>
       <textarea
+        v-show="!prompt.collapsed"
         ref="textRef"
         aria-label="Prompt text"
         tabindex="-1"
@@ -144,6 +164,10 @@ defineExpose({ focusCard, editText });
   outline-color: var(--support);
 }
 
+.prompt-card--collapsed .prompt-card__header {
+  margin-bottom: 0;
+}
+
 .prompt-card--drop-before {
   border-top: 2px solid var(--accent);
 }
@@ -174,6 +198,7 @@ defineExpose({ focusCard, editText });
   flex-shrink: 0;
 }
 
+.prompt-card__toggle,
 .prompt-card__copy,
 .prompt-card__delete {
   flex-shrink: 0;
@@ -188,6 +213,16 @@ defineExpose({ focusCard, editText });
     background-color var(--motion-fade),
     border-color var(--motion-fade),
     color var(--motion-fade);
+}
+
+.prompt-card__toggle {
+  /* A fixed width, so the other buttons stay put. */
+  width: 28px;
+  padding: 0;
+}
+
+.prompt-card__toggle:hover {
+  background: var(--surface-300);
 }
 
 .prompt-card__copy {
@@ -226,6 +261,7 @@ defineExpose({ focusCard, editText });
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .prompt-card__toggle,
   .prompt-card__copy,
   .prompt-card__delete {
     transition: none;

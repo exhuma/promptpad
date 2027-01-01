@@ -30,6 +30,8 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
       ["Home / End", "First / last prompt"],
       ["Enter", "Edit"],
       ["c, y or Ctrl+C", "Copy to the clipboard"],
+      ["Space", "Collapse or expand the prompt"],
+      ["Shift+Space", "Collapse all prompts, or expand all if all are collapsed"],
       ["d", "Duplicate, and edit the copy"],
       ["n", "New prompt"],
       ["x or Del", "Delete"],

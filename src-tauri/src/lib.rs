@@ -57,6 +57,7 @@ pub fn run() {
             commands::prompt_commands::list_prompts,
             commands::prompt_commands::edit_prompt,
             commands::prompt_commands::move_prompt,
+            commands::prompt_commands::set_prompts_collapsed,
             commands::prompt_commands::copy_prompt,
             commands::prompt_commands::archive_prompt,
             commands::prompt_commands::restore_prompt,

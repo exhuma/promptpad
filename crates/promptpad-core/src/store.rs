@@ -182,6 +182,7 @@ impl WorkspaceStore {
             updated_at: now,
             position: position::position_after(&positions),
             archived: false,
+            collapsed: false,
         };
         file.prompts.push(prompt.clone());
         self.save_bucket_file(&file)?;
@@ -232,6 +233,22 @@ impl WorkspaceStore {
         })?;
 
         Ok(prompt)
+    }
+
+    /// Sets whether the listed prompts of a bucket are collapsed, in one
+    /// write. This is view state, not an edit: `updated_at` stays and no
+    /// event is appended.
+    pub fn set_prompts_collapsed(
+        &self,
+        bucket_id: &str,
+        prompt_ids: &[String],
+        collapsed: bool,
+    ) -> Result<(), StoreError> {
+        let mut file = self.load_bucket_file(bucket_id)?;
+        for prompt_id in prompt_ids {
+            find_prompt_mut(&mut file.prompts, prompt_id)?.collapsed = collapsed;
+        }
+        self.save_bucket_file(&file)
     }
 
     /// Move a prompt to sit between `before_id` and `after_id` (either may

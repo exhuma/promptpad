@@ -224,6 +224,49 @@ fn last_active_bucket_round_trips_through_a_reload() {
     assert_eq!(reopened.get_last_active_bucket().unwrap(), Some(bucket_id));
 }
 
+/// Ensure a collapsed prompt is still collapsed after the bucket file is read
+/// back, and that collapsing is view state: no new `updated_at`, no event.
+#[test]
+fn collapsed_prompts_stay_collapsed_after_a_reload_without_counting_as_an_edit() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    let first = store.create_prompt(&bucket.id, "one".to_string()).unwrap();
+    let second = store.create_prompt(&bucket.id, "two".to_string()).unwrap();
+    let events_before = event_types(dir.path());
+
+    store
+        .set_prompts_collapsed(&bucket.id, std::slice::from_ref(&first.id), true)
+        .unwrap();
+
+    let reopened = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let prompts = reopened.list_prompts(&bucket.id).unwrap();
+    assert!(prompts[0].collapsed);
+    assert!(!prompts[1].collapsed);
+    assert_eq!(prompts[0].updated_at, first.updated_at);
+    assert_eq!(prompts[1].id, second.id);
+    assert_eq!(event_types(dir.path()), events_before);
+}
+
+/// Ensure a bucket file from before `collapsed` existed loads, expanded.
+#[test]
+fn a_bucket_file_without_the_collapsed_field_loads_as_expanded() {
+    let dir = tempdir().unwrap();
+    let store = WorkspaceStore::open(dir.path().to_path_buf()).unwrap();
+    let bucket = store.create_bucket("Inbox".to_string()).unwrap();
+    store.create_prompt(&bucket.id, "old".to_string()).unwrap();
+    let path = dir.path().join("buckets").join(format!("{}.json", bucket.id));
+    let mut file: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let removed = file["prompts"][0].as_object_mut().unwrap().remove("collapsed");
+    assert!(removed.is_some(), "the fixture must have had the field");
+    fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+
+    let prompts = store.list_prompts(&bucket.id).unwrap();
+
+    assert_eq!(prompts.len(), 1);
+    assert!(!prompts[0].collapsed);
+}
+
 #[test]
 fn a_missing_bucket_surfaces_a_store_error_not_a_panic() {
     let dir = tempdir().unwrap();

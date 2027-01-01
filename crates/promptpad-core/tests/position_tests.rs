@@ -17,6 +17,7 @@ fn prompt_at(id: &str, position: f64) -> Prompt {
         updated_at: now,
         position,
         archived: false,
+        collapsed: false,
     }
 }
 
