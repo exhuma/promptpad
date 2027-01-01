@@ -75,6 +75,16 @@ function onBucketChange() {
   storingBucket = lastActiveBucket.set(selectedBucketId.value).catch(showError);
 }
 
+/** Ctrl+Tab / Ctrl+Shift+Tab: picks the next / previous bucket without
+ * leaving the text, wrapping around at both ends. */
+function cycleBucket(step: 1 | -1) {
+  const count = buckets.value.length;
+  if (count < 2) return;
+  const current = buckets.value.findIndex((b) => b.id === selectedBucketId.value);
+  selectedBucketId.value = buckets.value[(current + step + count) % count].id;
+  onBucketChange();
+}
+
 async function hide() {
   error.value = null;
   // So that the next capture starts in the text, whatever was focused.
@@ -110,6 +120,10 @@ function onKeydown(event: KeyboardEvent) {
     event.preventDefault();
     // The text stays: Escape puts the thought aside, it does not discard it.
     hide().catch(showError);
+  } else if (event.code === "Tab" && event.ctrlKey) {
+    // `code`, not `key`: WebKitGTK reports a wrong `key` with Shift.
+    event.preventDefault();
+    cycleBucket(event.shiftKey ? -1 : 1);
   } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     void submit();
@@ -152,7 +166,7 @@ function onKeydown(event: KeyboardEvent) {
         <span role="status" class="capture-box__saved">{{ saved ? "Saved ✓" : "" }}</span>
         <span v-show="!error && !saved" id="capture-hint">
           <kbd>Ctrl+Enter</kbd> save · <kbd>Esc</kbd> close, keeps the text ·
-          <kbd>Shift+Tab</kbd> bucket
+          <kbd>Ctrl+Tab</kbd> bucket
         </span>
       </div>
     </div>

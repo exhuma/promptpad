@@ -49,8 +49,9 @@ your work:
 ![The quick capture window with a bucket and a text field][capture]
 
 Type the prompt and press `Ctrl+Enter` to save it. It goes into the bucket shown
-at the top, which is the one that you used last. Press `Shift+Tab` to choose
-another one.
+at the top, which is the one that you used last. Press `Ctrl+Tab` to choose
+the next bucket, or `Ctrl+Shift+Tab` for the previous one. The cursor stays in
+the text. `Shift+Tab` moves to the list of buckets instead.
 
 `Esc` closes the window without saving. The text is still there the next time,
 until you save it or quit promptpad.
