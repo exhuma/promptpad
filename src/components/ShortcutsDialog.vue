@@ -20,6 +20,7 @@ const groups = computed<{ title: string; shortcuts: [keys: string, action: strin
       ["u or Ctrl+Z", "Undo deletes, moves, renames, duplicates and new prompts"],
       ["U or Ctrl+Shift+Z", "Redo"],
       ["? or F1", "Show this list"],
+      ["Esc", "Close the window; promptpad keeps running"],
     ],
   },
   {

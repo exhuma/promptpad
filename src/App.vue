@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import BucketList from "./components/BucketList.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import PromptList from "./components/PromptList.vue";
@@ -256,6 +257,10 @@ function actionFor(event: KeyboardEvent): (() => unknown) | null {
   if (key === "f1") return () => shortcutsDialog.value?.open();
   // WebKitGTK calls Shift+Tab "Unidentified"; the key code is right.
   if (event.code === "Tab" && !ctrl && !event.altKey) return () => focusNextStop(event.shiftKey ? -1 : 1);
+  // Like the close button: the window hides and promptpad keeps running.
+  // In a text, Escape stops editing instead.
+  const isPlain = !ctrl && !event.altKey && !event.shiftKey;
+  if (key === "escape" && isPlain && !isTextField(event.target)) return () => getCurrentWindow().close();
   if (missingView.value) return null;
   if (key === "n" && ctrl && !event.shiftKey) return onCreate;
   // Everything else belongs to the text while there is one being edited.
